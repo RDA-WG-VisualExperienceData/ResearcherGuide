@@ -63,18 +63,36 @@ if author_style is None:
     child(author_style, 'name', val='Author')
     child(author_style, 'basedOn', val=default_style.get(q('styleId')))
 child(child(author_style, 'pPr'), 'suppressLineNumbers', val='1')
+# Use an installed, portable monospace face so printed R output preserves
+# column alignment in Word and in the independent PDF preview.
+for style in styles.findall(q('style')):
+    if style.get(q('styleId')) in {'SourceCode', 'VerbatimChar'}:
+        code_props = child(style, 'rPr')
+        fonts = child(code_props, 'rFonts', ascii='Courier New', hAnsi='Courier New', cs='Courier New')
+        for attr in ('asciiTheme', 'hAnsiTheme', 'csTheme', 'eastAsiaTheme'):
+            fonts.attrib.pop(q(attr), None)
+        child(code_props, 'sz', val=20)
+        child(code_props, 'szCs', val=20)
 parts['word/styles.xml'] = encode(styles)
 alt = {}
 widths = {}
 sources = [args.source] + list((args.source.parent / '_includes').glob('*.qmd'))
 for source in sources:
-    for line in source.read_text().splitlines():
+    source_text = source.read_text()
+    for line in source_text.splitlines():
         if line.startswith('![') and 'fig-alt=' in line:
             label = re.search(r'\{#(fig-[\w-]+)', line)
             desc = re.search(r'fig-alt="([^"]+)"', line)
             if label and desc: alt[label[1]] = desc[1]
             width = re.search(r'\bwidth=["\x27]?([0-9.]+)%', line)
             if label and width: widths[label[1]] = float(width[1]) / 100
+    # Executable R figures declare accessibility text in chunk options rather
+    # than in an image attribute. Require the same explicit source description.
+    for chunk in re.finditer(r'^```\{r[^\n]*\}\s*\n(.*?)^```\s*$',
+                             source_text, re.M | re.S):
+        label = re.search(r'^#\| label:\s*(fig-[\w-]+)\s*$', chunk[1], re.M)
+        desc = re.search(r'^#\| fig-alt:\s*([\"\x27])(.*?)\1\s*$', chunk[1], re.M)
+        if label and desc: alt[label[1]] = desc[2]
 
 section = body.find(q('sectPr'))
 page_size, margins = section.find(q('pgSz')), section.find(q('pgMar'))
@@ -152,12 +170,17 @@ captions = 0
 for p in body.findall(q('p')):
     value = text(p)
     pp = props(p)
+    paragraph_style = pp.find(q('pStyle'))
+    if paragraph_style is not None and paragraph_style.get(q('val')) == 'SourceCode':
+        set_size(p, 20)
+        for run in p.iter(q('r')):
+            child(props(run), 'rFonts', ascii='Courier New', hAnsi='Courier New', cs='Courier New')
     if value == 'Abstract':
         title_page = False
         child(pp, 'pageBreakBefore')
     if title_page:
         child(pp, 'suppressLineNumbers')
-        if value.startswith('1 ') or 'Correspondence:' in value:
+        if value.startswith('1 ') or 'Correspondence:' in value or value.startswith('ORCID:'):
             set_size(p, 20)
             child(pp, 'spacing', before=0, after=100, line=240, lineRule='auto')
     if re.match(r'^(Figure|Table)\s+\d+:', value):

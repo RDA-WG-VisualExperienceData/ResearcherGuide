@@ -34,6 +34,30 @@ local author_inline_generator = from_authors.author_inline_generator
 local create_authors_inlines = from_authors.create_authors_inlines
 -- [/import]
 
+-- Keep identifiers visible in the Word manuscript. Quarto's normal HTML title
+-- block already exposes ORCID, but this custom DOCX author block replaces it.
+local function create_orcid_blocks(authors)
+  local entries = List:new{}
+  for _, author in ipairs(authors) do
+    if author.orcid ~= nil then
+      local identifier = pandoc.utils.stringify(author.orcid)
+        :gsub('^https?://orcid.org/', '')
+      if identifier ~= '' then
+        if #entries > 0 then
+          entries:extend{pandoc.Str ';', pandoc.Space()}
+        end
+        entries:extend(author.name.literal)
+        entries:insert(pandoc.Space())
+        entries:insert(pandoc.Link({pandoc.Str(identifier)},
+                                  'https://orcid.org/' .. identifier))
+      end
+    end
+  end
+  if #entries == 0 then return {} end
+  local label = List:new{pandoc.Strong{pandoc.Str 'ORCID:'}, pandoc.Space()}
+  return {pandoc.Para(label .. entries)}
+end
+
 -- This is the main-part
 function Pandoc(doc)
   local meta = doc.meta
@@ -51,6 +75,7 @@ function Pandoc(doc)
   body:extend(create_equal_contributors_block(meta.authors, mark) or {})
   body:extend(create_affiliations_blocks(meta.affiliations) or {})
   body:extend(create_correspondence_blocks(meta.authors, mark) or {})
+  body:extend(create_orcid_blocks(meta.authors))
   body:extend(doc.blocks)
 
   for _i, author in ipairs(meta.authors) do

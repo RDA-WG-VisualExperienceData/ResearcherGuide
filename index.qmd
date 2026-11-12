@@ -1,16 +1,17 @@
 ---
 title: "Technical guide for wearable optical radiation dosimetry and visual experience assessment"
-subtitle: "Research Data Alliance Working Group Optical Radiation Exposure and Visual Experience Data"
 author:
   - name: "Johannes Zauner"
-    affiliation: "Technical University of Munich, Munich, Germany"
+    affiliation: "Chronobiology & Health, Department Health and Sport Sciences, TUM School of Medicine and Health, Technical University of Munich, Munich, Germany"
+    email: "johannes.zauner@tum.de"
+    corresponding: true
     orcid: "0000-0003-2171-4566"
   - name: "Rigmor C. Baraas"
     affiliation: "University of South-Eastern Norway (Norway)"
     orcid: "0000-0003-3259-7617"
   - name: "Elise N. Harb"
     affiliations:
-      - University of California, Berkeley, USA
+      - "Herbert Wertheim School of Optometry and Vision Science, University of California, Berkeley, Berkeley, CA, USA"
       - University of California, San Francisco, USA
     orcid: "0000-0002-6489-5689"
   - name: "Ali Heshmati"
@@ -29,13 +30,13 @@ author:
     affiliation: "Meta Reality Labs Research (USA)"
     orcid: "0009-0001-6683-6826"
   - name: "Lisa Ostrin"
-    affiliation: "University of Houston (USA)"
+    affiliation: "College of Optometry, University of Houston, Houston, TX, USA"
     orcid: "0000-0001-8675-1478"
   - name: "Erik Page"
     affiliation: "Blue Iris Labs, Inc. (USA)"
     orcid: "0009-0006-3688-0697"
   - name: "Oliver Stefani"
-    affiliation: Lucerne University of Applied Sciences and Arts, Lucerne, CH
+    affiliation: "Lucerne School of Engineering and Architecture, Lucerne University of Applied Sciences and Arts, Horw, Switzerland"
     orcid: '0000-0003-0199-6500'
   - name: "Salma M. Thalji"
     orcid: "0009-0002-7320-9289"
@@ -44,14 +45,12 @@ author:
       - "Max Planck Institute for Biological Cybernetics, Tübingen, Germany"
   - name: "Manuel Spitschan"
     affiliations:
-      - "Technical University of Munich, Munich, Germany"
-      - "Max Planck Institute for Biological Cybernetics, Tübingen, Germany"
+      - "Chronobiology & Health, Department Health and Sport Sciences, TUM School of Medicine and Health, Technical University of Munich, Munich, Germany"
+      - "Translational Sensory & Circadian Neuroscience, Max Planck Institute for Biological Cybernetics, Tübingen, Germany"
       - "TUM Institute for Advanced Study, Technical University of Munich, Garching, Germany"
       - "TUMCREATE Ltd., Singapore"
-    email: "manuel.spitschan@tum.de"
     orcid: "0000-0002-8572-9268"
-    corresponding: true
-guide-doi: 10.17617/6xca-cg59
+guide-doi: 10.5281/zenodo.16416350
 keywords:
   - wearable light sensors
   - optical radiation dosimetry
@@ -89,7 +88,7 @@ This site hosts the Research Data Alliance (RDA) Research Guide. The Research Gu
 
 # Abstract
 
-Wearable optical radiation sensors allow researchers to study light exposure and visual experience in daily life. Their growing use creates a need for shared practices that connect measurement quality with interpretable, reusable data. This guide from the Research Data Alliance Working Group on Optical Radiation Exposure and Visual Experience Data brings together practical considerations for device selection and validation, protocol design, collection, documentation, analysis and reporting. It distinguishes the quantities measured at different body locations from the exposure constructs they are intended to represent. It also explains why spectral and directional response, non-wear, occlusion, timestamps and missingness must be documented before exposure metrics can be interpreted. A concise analytical workflow is complemented by reproducible R figures, an online LightLogR tutorial and a field-study checklist. Global Light Commons provides a practical route from domain-specific metadata to versioned, validated data packages and discoverable records. These resources support transparent decisions across the measurement-to-sharing workflow while preserving the distinction between technical conformance and scientific validity.
+Wearable light and optical radiation sensors allow researchers to study light exposure and visual experience in daily life. Their growing use creates a need for shared practices that connect measurement quality with interpretable, reusable data. This guide from the Research Data Alliance Working Group on Optical Radiation Exposure and Visual Experience Data brings together practical considerations for device selection and validation, protocol design, collection, documentation, analysis and reporting. It distinguishes the quantities measured at different body locations from the exposure constructs they are intended to represent. It also explains why spectral and directional response, non-wear, occlusion, timestamps and missingness must be documented before exposure metrics can be interpreted. A concise analytical workflow is complemented by reproducible R figures, an online LightLogR tutorial and a field-study checklist. Global Light Commons provides a practical route from domain-specific metadata to versioned, validated data packages and discoverable records. Together, these resources support transparent decisions across the measurement-to-sharing workflow, providing a foundation for reliable and cumulative scientific discovery.
 
 ::: {.content-visible when-format="docx"}
 
@@ -103,17 +102,17 @@ Exposure to the optical environment, sometimes called visual experience, fundame
 
 An illustrative day shows how personal exposure can differ from available daylight (@fig-light-exposure).
 
-![Personal melanopic equivalent daylight illuminance (EDI, yellow) and simultaneous unobstructed rooftop daylight (blue) during one example day. Points compare readings with time-dependent thresholds for healthy adults [@Brown2022PLoSBiol]: yellow meets the threshold, grey does not; dashed lines mark thresholds. The protocol used spectacle-mounted ActLumus sensors while awake and upward-facing bedside placement during sleep [@Guidolin2026BehavResMethods]. Non-wear is retained here, so colours illustrate threshold comparison rather than verified adherence. Pre-bed denotes the three hours before sleep. The lower strip shows civil photoperiod and night (solar elevation −6°). Recreated from the public Guidolin dataset ([Zenodo](https://doi.org/10.5281/zenodo.16895188)) using the BMC Medicine figure workflow [@Spitschan2026BMCMedicine] and LightLogR [@Zauner2025JOpenSourceSoftw]. Adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); display labels revised.](images/generated/light-exposure.png){#fig-light-exposure width=100% fig-alt="Personal melanopic EDI varies across one day and is generally below simultaneous rooftop daylight. Yellow and grey points compare sensor readings with time-dependent thresholds; they do not establish individual adherence. A lower strip separates civil night from civil photoperiod."}
+![Personal melanopic equivalent daylight illuminance (EDI, yellow) and simultaneous unobstructed rooftop daylight (blue) during one example day. Points compare readings with time-dependent thresholds for healthy adults [@Brown2022PLoSBiol]: yellow meets the threshold, grey does not; dashed lines mark thresholds. The protocol used spectacle-mounted ActLumus sensors while awake and upward-facing bedside placement during sleep [@Guidolin2026BehavResMethods]. Pre-bed denotes the three hours before sleep. The lower strip shows civil photoperiod and night (solar elevation −6°). Recreated from the public Guidolin dataset ([Zenodo](https://doi.org/10.5281/zenodo.16895188)) using the BMC Medicine figure workflow [@Spitschan2026BMCMedicine] and LightLogR [@Zauner2025JOpenSourceSoftw]. Adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).](images/generated/light-exposure.png){#fig-light-exposure width=100% fig-alt="Personal melanopic EDI varies across one day and is generally below simultaneous rooftop daylight. Yellow and grey points compare sensor readings with time-dependent thresholds; they do not establish individual adherence. A lower strip separates civil night from civil photoperiod."}
 
-In typical laboratory studies, light exposure can be fixed and held constant, or modulated parametrically. Such artificial exposures are very much unlike the real-world exposures to the optical environment that people receive through the day. As people move in and between spaces (indoors and outdoors) and move their trunks, heads and eyes, the exposure to the optical environment varies significantly [@Webler2019CurrOpinBehavSci], and is modulated by behaviour [@Biller2024CommunPsychol]. As a consequence, understanding real-world exposure to link to real-world impacts requires real-world measurements, facilitated by wearable devices.
+In typical laboratory studies, light exposure can be fixed and held constant, or modulated parametrically. Such artificial exposures are very much unlike the real-world exposures to the optical environment that people receive through the day. As people move in and between spaces (indoors and outdoors) and move their torsos, heads and eyes, the exposure to the optical environment varies significantly [@Webler2019CurrOpinBehavSci], and is modulated by behaviour [@Biller2024CommunPsychol]. Simulations using three-dimensional body scans show how sensor position, orientation and body self-occlusion alter the relationship between chest-worn and eye-level measurements [@DeVries2026NPJSimulation]. Linking real-world exposure to health-relevant outcomes therefore requires measurements in everyday settings, facilitated by wearable devices.
 
 Starting in the 1980s [@Okudaira1983AmJPhysiol], technology to measure exposure to the optical environment has been developed and matured, with miniaturised illuminance sensors now available in many consumer devices. In research, several device types are available, which differ in their functionality, ranging from small pin-like devices measuring light exposure [@Mohamed2021OptExpress] to head-mounted multi-modal measurement devices capturing almost all relevant aspects of visual experience [@Gibaldi2024TranslVisSciTechnol]. To make informed decisions about the properties of specific devices requires a careful ascertainment of their properties, and the specific trade-offs they entail.
 
 # Scope
 
-This Researcher Guide supports the use of wearable devices to measure the optical environment, from device selection and protocol design to analysis and reusable data. It brings together measurement and data-management choices that determine whether records can be interpreted within a study and compared across studies. The [online companion](https://rda-wg-visualexperiencedata.github.io/ResearcherGuide/) is a living, versioned document, with an [archived earlier guide](https://doi.org/10.17617/6xca-cg59).
+This Researcher Guide supports the use of wearable devices to measure the optical environment, from device selection and protocol design to analysis and reusable data. It brings together measurement and data-management choices that determine whether records can be interpreted within a study and compared across studies. The [online companion](https://rda-wg-visualexperiencedata.github.io/ResearcherGuide/) is a living document, with versioned source releases archived in Zenodo [@SpitschanZauner2026GuideArchive].
 
-Define the exposure construct before selecting a device. Ambient light, measurements at the wrist or chest, corneal-plane exposure and the retinal stimulus are related but distinct and support different inferences [@Spitschan2026BMCMedicine]. This is a practice-oriented narrative synthesis, updated through targeted checks of relevant publications and resources, rather than a systematic review.
+Defining the exposure construct is a necessary first step in device selection. Ambient light, measurements at the wrist or chest, corneal-plane exposure and the retinal stimulus are related but distinct and support different inferences [@Spitschan2026BMCMedicine]. This is a practice-oriented narrative synthesis, updated through targeted checks of relevant publications and resources, rather than a systematic review.
 
 ::: {.content-visible when-format="html"}
 
@@ -131,7 +130,7 @@ Supplementary file 1 provides a field-study checklist covering planning through 
 
 The guide follows the workflow in @fig-workflow. Decisions made during planning affect what can later be analysed and shared; documentation and quality control therefore begin before collection.
 
-![Workflow from the research question to reusable outputs. Validation informs planning, maintenance continues during collection, and quality control, provenance, privacy and metadata support all stages. Original diagram generated in R.](images/generated/workflow-overview.png){#fig-workflow width=100% fig-alt="Eight steps span planning, capture, analysis and sharing: frame the question; select and validate devices; design and pilot; collect and maintain; store and document; prepare data; analyse and interpret; report and share. Documentation and quality control continue throughout."}
+![Workflow from the research question to reusable outputs. Participant screening and briefing, support during collection, and storage and documentation form separate stages. Validation informs planning, maintenance continues during collection, and quality control, provenance, privacy and metadata support all stages.](images/generated/workflow-overview.png){#fig-workflow width=100% fig-alt="Nine steps span planning, collection, analysis and sharing. Screening and briefing precede supported data collection and storage. Quality control, provenance, privacy and metadata accompany every stage."}
 
 # Researcher Guide
 
@@ -140,6 +139,8 @@ The guide follows the workflow in @fig-workflow. Decisions made during planning 
 ## Selecting devices
 
 The first step in any project examining visual experience and light exposure is the choice of a device. This involves understanding the properties of different wearable devices, and several trade-offs. A recent survey found \>50 wearable devices differing in form and function [@vanDuijnhoven2025BuildEnviron; with previous overviews in @Honekopp2023ClinOphthalmol; @Danilenko2022AppliedSci], indicating the need to make informed choices about selecting specific devices. As there are no standard or reference devices, each device needs to be considered individually. The following sections describe the properties that distinguish devices. Recent simultaneous comparisons also cover viewing distance alongside illumination; device agreement should not be mistaken for validation against a reference standard [@Sah2026NPJTimingSleep].
+
+The [wearable-device specification tool](https://tscnlab-wearable-devices-specification.share.connect.posit.cloud/) helps researchers document requirements for usability, measurement performance and data access and export them for procurement or discussion with manufacturers [@Zauner2025SpecificationTool]. The [wearable light logger inventory](https://resources.tscnlab.org/lightloggers/) links devices to published performance studies, supporting comparison of the evidence available for a proposed use.
 
 ### Measurement capabilities and sensor characteristics
 
@@ -153,11 +154,11 @@ The International Standard CIE S 026/E:2018 [@CIE2018CIES026] prescribes the spe
 
 CIE S 026 incorporates prereceptoral filtering by the ocular media. Its spectral weighting functions therefore differ from the raw absorption spectra of photopigments; they describe a standard observer rather than every individual's ocular transmission.
 
-Photopic illuminance (lux) weights the spectrum by $V(\lambda)$ and is not interchangeable with melanopic equivalent daylight illuminance (melanopic EDI). Reporting an illuminance such as “10,000 lx at 30 cm” does not fully specify a circadian or neuroendocrine exposure. Report the spectrum, relevant photoreceptor-weighted quantities, geometry and viewing conditions where available.
+Photopic illuminance (lux) weights the spectrum by $V(\lambda)$ and is not interchangeable with melanopic equivalent daylight illuminance (melanopic EDI). Reporting an illuminance such as “10,000 lx at 30 cm” does not fully specify a relevant circadian or neuroendocrine exposure. The spectrum, relevant photoreceptor-weighted quantities, geometry and viewing conditions provide additional information needed to interpret the exposure.
 
 The reference functions in @fig-sensor-characteristics distinguish spectral weighting from directional response.
 
-![Spectral and directional reference functions. A: CIE α-opic spectral sensitivities and the photopic luminous efficiency function from LightLogR [@CIE2018CIES026; @Zauner2025JOpenSourceSoftw]. B: ideal cosine response, with incidence measured from the sensor normal. These are reference functions, not measured responses of a particular device.](images/generated/sensor-characteristics.png){#fig-sensor-characteristics width=100% fig-alt="Five α-opic spectral sensitivity curves and a dashed photopic function span visible wavelengths. The adjacent ideal cosine curve falls from one at normal incidence to zero at plus or minus 90 degrees."}
+![Spectral and directional reference functions. A: CIE α-opic spectral sensitivities and the photopic luminous efficiency function [@CIE2018CIES026], with records distributed through LightLogR [@Zauner2025JOpenSourceSoftw]. B: ideal cosine response, with incidence measured from the sensor normal.](images/generated/sensor-characteristics.png){#fig-sensor-characteristics width=100% fig-alt="Five α-opic spectral sensitivity curves and a dashed photopic function span visible wavelengths. The adjacent ideal cosine curve falls from one at normal incidence to zero at plus or minus 90 degrees."}
 
 Wearable light loggers usually measure the quantities directly through a series of discrete sensor channels, or measure the spectrum of light and then calculate the relevant quantities (e.g. photopic illuminance, melanopic equivalent daylight illuminance). Importantly, it is not guaranteed that the actual spectral sensitivity of a channel in a device corresponds to the standardised spectral sensitivity of the photoreceptor. It is therefore worth either calibrating the spectral sensitivity, or prompting the manufacturer to do so.
 
@@ -225,7 +226,7 @@ Common problems include:
 
 -   Devices attached to spectacle frames may be burdensome for some participants or activities; acceptability should be assessed in the intended setting.
 
-Previous studies [@Okudaira1983AmJPhysiol; @Jardim2011ChronobiolInt; @Aarts2017BuildEnviron; @Bhandari2021Sensors; @Wen2023BMJOpenOphthal; @Mohammadian2024IEEEInternetThingsJ] have shown that while wrist-worn measurements are correlated with chest or head measurements, they are not related by a simple relationship. This follows from the fact that the wrist and eyes point in different directions in different planes.
+Previous studies [@Okudaira1983AmJPhysiol; @Jardim2011ChronobiolInt; @Aarts2017BuildEnviron; @Bhandari2021Sensors; @Wen2023BMJOpenOphthal; @Mohammadian2024IEEEInternetThingsJ] have shown that while wrist-worn measurements are correlated with chest or head measurements, they are not related by a simple relationship. This follows from the fact that the wrist and eyes point in different directions in different planes. A recent preprint comparing simultaneous eye-, chest- and wrist-level measurements found that placement-related bias also depends on the exposure metric and context, supporting outcome-specific assessment of the proposed wearing position [@Zauner2026PlacementPreprint].
 
 ### Battery capacity and charging
 
@@ -351,7 +352,7 @@ Companion software controls device setup, logging, retrieval, annotation and exp
 
 ## Validating devices
 
-Once devices have been acquired, a key step prior to deployment in a scientific study is their validation [@Spitschan2022DigitHealth]. Validation assesses whether devices perform according to specifications and are suitable for the intended measurements. Its conclusions apply to the conditions tested.
+Once devices have been acquired, a key step prior to deployment in a scientific study is their validation [@Spitschan2022DigitHealth]. Validation assesses whether devices perform according to specifications and are suitable for the intended measurements. Its conclusions apply to the conditions tested. The SceneVAL preprint describes a complementary field-validation approach using spectral reference instruments and image-based characterisation across diverse indoor and outdoor scenes, making lighting and scene context part of the validation design [@Gemici2026SceneVAL].
 
 ### Standardized validation procedures
 
@@ -506,7 +507,7 @@ Reminders and operational feedback about battery, recording status or positionin
 
 A time-stamped and versioned standard operating procedure (SOP) document can help ensure the reproducibility of device settings when there are multiple operators setting up devices for studies. A key component is to ensure the same parameters, but also other configuration flags being consistently used for logging.
 
-Record the logging interval, clock setting, time zone, daylight-saving handling, firmware and export software versions. Check clock agreement before deployment and after retrieval, and retain the original timestamps alongside any documented correction.
+The device record covers the logging interval, clock setting, time zone, daylight-saving handling, firmware and export software versions. Clock comparisons before deployment and after retrieval help identify drift, while original timestamps retained alongside documented corrections preserve traceability.
 
 ## Storing and documenting data
 
@@ -524,13 +525,13 @@ Study data is not self-explanatory. It is necessary to document:
 -   file and path naming conventions
 -   references to the protocol
 
-A minimum approach includes the use of a README file that describes the data collected [@Zielinski2023ClocksSleep]. A more complete approach is specified by the [TIER protocol](https://www.projecttier.org/tier-protocol/protocol-4-0/). In general, the goal of data documentation is that a third party without further insights can work with the data and all relevant information is contained within the documentation. A lean way to collect all information - data and metadata - in one place is through a [GitHub repository](https://github.com/). For most needs, these are free, can be automatically archived to [Zenodo](https://zenodo.org/) and assigned a DOI (with new versions every time data are updated).
+A minimum approach includes the use of a README file that describes the data collected [@Zielinski2023ClocksSleep]. The TIER Protocol 4.0 offers a structured approach to reproduction documentation [@ProjectTIERProtocol40]. In general, the goal of data documentation is that a third party without further insights can work with the data and all relevant information is contained within the documentation. A lean way to collect all information - data and metadata - in one place is through a [GitHub repository](https://github.com/). For most needs, these are free, can be automatically archived to [Zenodo](https://zenodo.org/) and assigned a DOI (with new versions every time data are updated).
 
 :::
 
 ::: {.content-visible when-format="docx"}
 
-Document file locations and contents, naming conventions, metadata, codebooks and the protocol. A README is a minimum [@Zielinski2023ClocksSleep]; the [TIER protocol](https://www.projecttier.org/tier-protocol/protocol-4-0/) provides a fuller structure. The goal is that another researcher can interpret the records without relying on undocumented knowledge. Use version control for suitable non-identifying materials and a persistent archive for releases.
+Document file locations and contents, naming conventions, metadata, codebooks and the protocol. A README is a minimum [@Zielinski2023ClocksSleep]; the TIER Protocol 4.0 provides a fuller structure [@ProjectTIERProtocol40]. The goal is that another researcher can interpret the records without relying on undocumented knowledge. Use version control for suitable non-identifying materials and a persistent archive for releases.
 
 :::
 
@@ -548,11 +549,13 @@ Use documented, non-proprietary formats where possible, such as CSV for rectangu
 
 :::
 
+The [unified wearable file format and validator](https://tscnlab.github.io/wearable_file_validator/) provides a practical reference for CSV structure, data types and timestamps, with browser-based file checks. It complements the package-level metadata and linkage checks described below.
+
 ### Auxiliary data
 
-Auxiliary data adds the context needed to interpret wearable recordings. A recent framework covers wear and non-wear, sleep, light-source context, participant behaviour, user experience and environmental light levels [@Zauner2026NPJTimingSleep]. Select these measures according to the research question and link them to the light record with documented timestamps and participant identifiers (@fig-auxiliary).
+Auxiliary data adds the context needed to interpret wearable recordings. A recent framework covers wear and non-wear, sleep, light-source context, participant behaviour, user experience and environmental light levels [@Zauner2026NPJTimingSleep]. Meaningful additional measures are selected according to the research question and linked to the light record through documented timestamps and participant identifiers (@fig-auxiliary).
 
-![Wearable measurements and contextual information needed to interpret them. Adapted from @Zauner2026NPJTimingSleep, Figure 2, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Wording and layout simplified and redrawn in R.](images/generated/auxiliary-data.png){#fig-auxiliary width=100% fig-alt="Four boxes distinguish wearable measurements, auxiliary time series, device and dataset context, and study and participant context. Sleep and non-wear diaries are examples of auxiliary time series."}
+![Wearable measurements and contextual information organised by source and temporal role. Time-varying records and context for interpretation may come from wearable devices or other sources. Adapted from @Zauner2026NPJTimingSleep, Figure 2, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).](images/generated/auxiliary-data.png){#fig-auxiliary width=100% fig-alt="A two-by-two matrix separates wearable-device and other sources into time-varying records and context for interpretation, including sensor channels, diaries, device properties and participant characteristics."}
 
 ### Standard directory structure
 
@@ -632,13 +635,13 @@ Collect participants' reports of device or protocol problems in a study log. Rec
 
 ### Metadata
 
-Metadata describes how data were produced and how they should be interpreted. The domain-specific descriptor links study, participant, device and dataset information [@Spitschan2024BMCDigitHealth] (@fig-metadata). Global Light Commons (GLC) now implements these principles through a versioned package profile, resource schemas, a metadata builder, validation tools and a dataset registry [@GLC2026Standard; @GLC2026Registry].
+Metadata describes how data were produced and how they should be interpreted. A recently developed domain-specific descriptor links study, participant, device and dataset information [@Spitschan2024BMCDigitHealth]. Global Light Commons (GLC) now implements these principles through a versioned package profile, resource schemas, a metadata builder, validation tools and a dataset registry [@GLC2026Standard; @GLC2026Registry].
 
-In GLC schema 3.0.2, records connect studies and datasets to participants, devices and device datasheets. File groups describe modalities, measurement locations, time zones, sampling intervals, variables, units, data types and preprocessing. Primary and supporting files, and raw and processed records, remain distinguishable [@GLC2026Standard].
+The versioned GLC schemas connect studies and datasets to participants, devices and device datasheets (@fig-metadata). File groups describe modalities, measurement locations, time zones, sampling intervals, variables, units, data types and preprocessing. Primary and supporting files, and raw and processed records, remain distinguishable [@GLC2026Standard].
 
-The [GLC Metadata Builder](https://builder.globallightcommons.org/) exports a package descriptor and schema files. Add the original measurement files at the declared paths, then validate the completed package and review errors and warnings before sharing [@GLC2026Validation].
+The [GLC Metadata Builder](https://globallightcommons.github.io/glc-framework/builder/) exports a package descriptor and schema files. The completed package combines these with measurement files at the declared paths. Validation identifies errors and warnings for review before sharing [@GLC2026Validation]. The schema version accompanies the package so that subsequent users can identify the standard applied.
 
-![Foundational metadata domains for wearable light logging. Adapted from @Spitschan2024BMCDigitHealth, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with simplified wording and layout redrawn in R. This conceptual overview describes the published descriptor; the current GLC schema is specified in the text.](images/generated/metadata-domains.png){#fig-metadata width=100% fig-alt="Study, participant, device and dataset metadata are linked by stable identifiers. A lower band calls for fields, units, provenance and schema version to be documented."}
+![Global Light Commons workflow for describing, validating and discovering light-exposure data. Linked metadata and measurement files form a versioned package. Passing validation supports a separate registry-listing request and maintainer review; the registry links to source packages [@GLC2026Standard; @GLC2026Validation; @GLC2026Registry].](images/generated/metadata-domains.png){#fig-metadata width=100% fig-alt="Three illustrated phases show linked study, participant, device and dataset metadata; assembly and validation of a data package; and a registry-listing request followed by discovery and reuse. The Global Light Commons logo identifies the framework."}
 
 ### Privacy aspects
 
@@ -698,7 +701,7 @@ Throughout data collection, devices need to be maintained to ensure that data re
 
 ::: {.content-visible when-format="html"}
 
-Upon receipt of a device from a participant, it is recommended to ensure that there are no obvious signs of damage, excessive dirt, moisture intrusion, or missing parts. Visually inspect the device housing, buttons, charging port, and any attached sensors or straps. If available, perform a quick functional check (e.g., power on the device, confirm data presence, test charging). Document any issues immediately and, if needed, flag the device for repair or cleaning before redeployment. It is recommended that this is kept in an inventory. Should there be major concerns, it is recommended to contact the manufacturer with a detailed report.
+Post-retrieval checks cover damage, dirt, moisture intrusion and missing parts, including the housing, buttons, charging port, sensors and straps. Functional checks establish whether the device powers on, contains the expected data and charges normally. An inventory records any issues and the repair or cleaning needed before redeployment. A detailed report to the manufacturer can help resolve major concerns.
 
 :::
 
@@ -762,7 +765,7 @@ Schedule reference checks, for example before and after deployment cycles or pro
 
 ## Analysing data
 
-Following data collection, data are analysed. The following sections lay out theoretical and practical considerations for analysis.
+Following data collection, data are analysed. The following sections lay out theoretical and practical considerations for analysis. A published tutorial covers viewing distance, light exposure and spectral measurements [@Zauner2026JVis]; its [online companion](https://tscnlab.github.io/ZaunerEtAl_JVis_2026/) provides executable code and worked examples.
 
 ::: {.content-visible when-format="html"}
 
@@ -778,7 +781,7 @@ Following data collection, data are analysed. The following sections lay out the
 
 ### Metric selection
 
-Time series can be summarised by metrics describing spectral composition, exposure level, duration, timing and temporal pattern [@Hartmeyer2023LightResTechnol; @Zauner2025JOpenSourceSoftw]. No single metric is suitable for every research question. Predefine the primary metrics and justify their relationship to the hypothesised response to limit analytic flexibility.
+Time series can be summarised by metrics describing spectral composition, exposure level, duration, timing and temporal pattern [@Hartmeyer2023LightResTechnol; @Zauner2025JOpenSourceSoftw]. No single metric is suitable for every research question. Predefining primary metrics and explaining their relationship to the hypothesised response helps limit analytic flexibility.
 
 @fig-metric-dimensions summarises complementary dimensions of exposure.
 
@@ -789,17 +792,17 @@ Time series can be summarised by metrics describing spectral composition, exposu
 - **Timing:** cumulative-exposure timing and the timing of the brightest or darkest periods describe when exposure occurs. Clock time and time relative to sleep or circadian phase answer different questions.
 - **Prior history:** some models incorporate previous exposure when describing a response; this is distinct from a summary of the current light level.
 
-Check each metric's assumptions about regular sampling, coverage, state masks and time windows. Report units and the observed-time denominator. A metric calculated only during waking wear describes that period, not necessarily the full 24-hour exposure. A threshold-based duration is a descriptive measure unless its link to the outcome has been established. Correlated metrics should not be treated as independent evidence.
+Interpretation depends on each metric's assumptions about regular sampling, coverage, state masks and time windows. Reported units and observed-time denominators make these choices explicit. A metric calculated only during waking wear describes that period, not necessarily the full 24-hour exposure. A threshold-based duration is a descriptive measure unless its link to the outcome has been established. Correlated metrics should not be treated as independent evidence.
 
 ### Special properties of light and visual experience data
 
-Light exposure spans a wide dynamic range. Logarithmic or related display scales can make patterns easier to inspect, but the treatment of zero and negative values must be explicit [@Zauner2025JBiolRhythms]. Zeros may reflect darkness, a detection limit, occlusion or device processing; they should not all be interpreted identically. Choose statistical models for the outcome, distribution and repeated-measures structure, rather than assuming that a transformed exposure series meets those requirements.
+Light exposure spans a wide dynamic range. Logarithmic or related display scales can make patterns easier to inspect, but the treatment of zero and negative values must be explicit [@Zauner2025JBiolRhythms]. Zeros may reflect darkness, a detection limit, occlusion or device processing; they should not all be interpreted identically. Statistical model choice depends on the outcome, distribution and repeated-measures structure; transformation of an exposure series alone does not establish that these requirements are met.
 
 ### Implementation {#sec-implementation}
 
 A published tutorial covers viewing distance and spectral characteristics alongside light exposure [@Zauner2026JVis].
 
-Programmatic tools make the analysis steps inspectable and repeatable. [LightLogR](https://tscnlab.github.io/LightLogR/) provides open-source R functions for import, quality checks, state annotation, visualisation and exposure metrics [@Zauner2025JOpenSourceSoftw]. Keep package versions and processing choices with the analysis, and inspect the output of each stage.
+Programmatic tools make the analysis steps inspectable and repeatable. [LightLogR](https://tscnlab.github.io/LightLogR/) provides open-source R functions for import, quality checks, state annotation, visualisation and exposure metrics [@Zauner2025JOpenSourceSoftw]. Recorded package versions, documented processing choices and inspection of each stage’s output support reproducibility.
 
 The [LightLogR webinar materials](https://tscnlab.github.io/LightLogR_webinar/) and [Sleep Europe masterclass](https://tscnlab.github.io/LightLogR_webinar/sleep-europe-masterclass.html) provide guided training. The online guide retains executable examples; the article focuses on decisions that determine whether the resulting summaries are interpretable.
 
@@ -843,9 +846,9 @@ The [field-study checklist](checklist.qmd) summarises the planning, collection, 
 
 ::: {.content-visible when-format="docx"}
 
-Report device manufacturer and model, measured quantities, placement, calibration, logging interval, firmware and software versions. Describe location and season, clock and time-zone handling, recording duration, participant instructions, reminders and compliance criteria. State preprocessing, exclusion and missing-data rules, metric definitions, units, time windows, denominators and software versions. Report participant and day counts through each processing stage, and assess sensitivity to consequential preprocessing and coverage decisions. Supplementary file 1 provides the field-study checklist.
+A reproducible methods section identifies the device manufacturer and model, measured quantities, placement, calibration, logging interval, firmware and software versions. It describes location and season, clock and time-zone handling, recording duration, participant instructions, reminders and compliance criteria. Preprocessing, exclusion and missing-data rules, metric definitions, units, time windows and denominators explain how records become analytical results. Participant and day counts at each processing stage, together with sensitivity to consequential preprocessing and coverage choices, help readers assess the evidence. Supplementary file 1 provides the field-study checklist.
 
-For light interventions, report the light source, spectrum, relevant α-opic quantities and photopic illuminance at the eye position, measurement plane, distance and angle, timing, duration, exposure pattern and participant activity. Measure background lighting separately where possible; the intervention device alone does not describe the participant's total exposure.
+For light interventions, relevant details include the light source, spectrum, α-opic quantities and photopic illuminance at the eye position, measurement plane, distance and angle, timing, duration, exposure pattern and participant activity. Separate measurement of background lighting, where possible, helps describe the participant's total exposure beyond the intervention device.
 
 :::
 
@@ -857,7 +860,7 @@ It is recommended that the Discussion section discloses various limitations aris
 
 ### Metadata documentation
 
-Share metadata with the data and analysis code. Record the schema version, package revision and validation report, explaining unresolved warnings in the README. Machine-readable metadata complements the methods section; it does not replace the research question, measurement uncertainty or analytical decisions.
+Metadata accompanies the data and analysis code. The schema version, package revision and validation report identify what was checked, while the README explains any unresolved warnings. Machine-readable metadata complements the methods section; it does not replace the research question, measurement uncertainty or analytical decisions.
 
 ### Sharing code
 
@@ -876,7 +879,7 @@ Importantly, when sharing code, it is necessary to select a license under which 
 
 ::: {.content-visible when-format="docx"}
 
-Share analysis code under an explicit open-source licence so others can inspect, reuse and reproduce the work. Keep the development history in a repository and archive the release used for the paper with a persistent identifier, for example through GitHub–Zenodo integration. Include dependencies, software versions, inputs and execution instructions. Choose a licence appropriate to the intended reuse, such as MIT or GPL, and retain upstream notices.
+An explicit open-source licence enables others to inspect, reuse and reproduce the analysis code. A repository preserves development history, while an archived release with a persistent identifier, for example through GitHub–Zenodo integration, identifies the version used for the paper. Dependencies, software versions, inputs and execution instructions make that release usable. Licence choice, such as MIT or GPL, depends on the intended reuse and any upstream requirements.
 
 :::
 
@@ -884,19 +887,19 @@ Independent reproduction through [CODECHECK](https://codecheck.org/) can documen
 
 ### Sharing materials
 
-To ensure the reproducibility of research studies, it is recommended to share the materials used throughout the study, including any instruction sheets given to the participant, survey questions used, as well as debriefing documents. For any digital materials, such as forms served on a survey platform (such as [REDCap](https://project-redcap.org/)), provide platform-compatible exports where possible, alongside a readable version.
+Sharing study materials supports reproducibility, including participant instructions, survey questions and debriefing documents. For digital materials, such as forms served through [REDCap](https://project-redcap.org/), a platform-compatible export supports reuse, while a readable version makes the content accessible without that platform.
 
 ### Sharing data
 
-Plan data sharing during protocol and consent development. Share data openly where permitted, and use controlled access where privacy or consent requires it. Describe access conditions and restrictions in the data record. Removing direct identifiers may not remove the possibility of re-identification from linked time series, diaries or location information.
+Data-sharing plans form part of protocol and consent development. Open sharing is appropriate where permitted, with controlled access where privacy or consent requires it. The data record describes the access conditions and restrictions. Removing direct identifiers may not remove the possibility of re-identification from linked time series, diaries or location information.
 
 ### FAIR data
 
 The FAIR principles describe data that are findable, accessible, interoperable and reusable [@Wilkinson2016SciData]. Persistent identifiers, explicit access conditions, interoperable metadata and clear reuse licences support these aims. FAIR does not require unrestricted access to identifiable data; metadata conformance does not establish measurement accuracy, scientific validity or long-term preservation.
 
-The [GLC registry](https://docs.globallightcommons.org/registry/) links dataset repositories and reports validation for specific commits and schema versions. The current and latest passing revisions may differ. A pass may retain warnings and does not certify later revisions or scientific quality; registry listing also requires maintainer review [@GLC2026Registry]. Archive releases in a suitable repository, cite their persistent identifiers, and retain the revision used in analysis.
+The [GLC registry](https://globallightcommons.github.io/glc-framework/registry/) links dataset repositories and reports validation for specific commits and schema versions. The current and latest passing revisions may differ. A pass may retain warnings and does not certify later revisions or scientific quality; registry listing also requires maintainer review [@GLC2026Registry]. Archiving releases in a suitable repository and citing their persistent identifiers preserves the revision used in analysis.
 
-The R package `glcdp` discovers GLC packages and opens an immutable passing revision. It imports declared files using their metadata, providing an inspectable route into LightLogR workflows [@Zauner2026glcdp]. Report the package version and dataset revision used. Detailed steps are available through the linked documentation and training resources.
+The R package `glcdp` discovers GLC packages and opens an immutable passing revision. It imports declared files using their metadata, providing an inspectable route into LightLogR workflows [@Zauner2026glcdp]. The package version and dataset revision identify the resources used. Detailed steps are available through the linked documentation and training resources.
 
 ## Funding
 

@@ -9,8 +9,8 @@ quarto render _figures-exposure.qmd
 ```
 
 The producers use the installed LightLogR package and export 600 dpi PNG and
-vector PDF figures to `images/generated/`. Original schematics also have SVG
-exports. The producers render as GFM notebooks, outside the website, so their R
+vector PDF plots to `images/generated/`. The separate editable conceptual
+diagrams also have SVG exports. The producers render as GFM notebooks, outside the website, so their R
 code and results remain readable. The manuscript embeds the exported images.
 
 ## Spectral and geometric references
@@ -61,14 +61,35 @@ BMC production materials. The new producer checks exact R equality of the
 recreated data with this reference. `derived/exposure/` contains the recreated
 data, check result and session information, including input MD5 checksums.
 
-## Attributed schematic adaptations
+## Editable conceptual diagrams
 
-The auxiliary-data diagram is a simplified R redraw of Figure 2 in
-[Zauner et al. (2026)](https://doi.org/10.1038/s44323-025-00067-9), CC BY 4.0.
-The metadata-domain diagram is a simplified R redraw based on
-[Spitschan et al. (2024)](https://doi.org/10.1186/s44247-024-00113-9), CC BY 4.0.
-Both change layout and wording. The latter represents the foundational four
-metadata domains, not the full current Global Light Commons schema.
+The workflow, auxiliary-data matrix and Global Light Commons overview have
+editable draw.io sources in `assets/diagrams/`. They use native diagram
+elements and a documented local renderer for repeatable SVG, PDF and PNG
+exports. Regenerate them with:
+
+```sh
+python3 scripts/render-drawio.py assets/diagrams/*.drawio
+```
+
+The auxiliary-data matrix adapts Figure 2 in
+[Zauner et al. (2026)](https://doi.org/10.1038/s44323-025-00067-9), CC BY 4.0,
+with revised wording and layout. The GLC overview is based on the
+[current framework documentation](https://globallightcommons.github.io/glc-framework/docs/)
+and uses the official GLC logo. It replaces the earlier metadata-paper redraw;
+that paper remains cited in the manuscript's discussion of metadata principles.
+The overview covers package assembly, validation and a request for registry
+listing subject to maintainer review. It is not an exhaustive schema diagram.
+See `assets/diagrams/README.md` and its manifest for sources, export details and
+verification limits.
+
+## Executable manuscript example
+
+`_includes/analysis-manuscript.qmd` uses the unchanged
+`LightLogR::sample.data.environment` example to display gap-check output and
+a daily time-series plot. It performs no exclusions, aggregation, interpolation
+or insertion of artificial gaps. The figure is produced by knitr during the
+Word render; its scientific computations and display transformation use R.
 
 ## Published metrics panel
 

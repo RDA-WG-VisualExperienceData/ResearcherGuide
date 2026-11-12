@@ -9,12 +9,13 @@ submission branch until the authors approve a merge.
 Use R 4.6.1 and the package versions in `renv.lock` (`renv::restore()` in a
 separate project library). The successful build used Quarto 1.9.37. Arial and
 Cairo are used for figures; Poppler is needed only to regenerate the published
-PDF panel. Python with `lxml` supports DOCX packaging and layout;
+PDF panel. Python with `lxml` supports DOCX packaging and layout; ReportLab and Poppler support the draw.io exports;
 these utilities do not calculate research results.
 
 ```sh
 quarto render _figures.qmd
 quarto render _figures-exposure.qmd
+python3 scripts/render-drawio.py assets/diagrams/*.drawio
 quarto render --to html
 DOCX_PYTHON=python3 bash scripts/render-submission.sh
 ```
@@ -36,7 +37,8 @@ required ordinary cache-write permission for HTML rendering.
 - `_includes/analysis-online.qmd`: full executable online examples.
 - `_includes/analysis-manuscript.qmd`: concise Word analysis and editable table.
 - `_includes/declarations.qmd`: proposed contributions, COI, AI and availability.
-- `_figures*.qmd`, `data/figures/`, `images/generated/`: reproducible R figures.
+- `_figures*.qmd`, `data/figures/`, `images/generated/`: reproducible R plots.
+- `assets/diagrams/`, `scripts/render-drawio.py`: editable draw.io diagrams and deterministic exports.
 - `supplements/field-study-checklist.qmd`: revised checklist, PDF and Word.
 - `styles/` and `scripts/authors-block/`: cited styles and MeLiDos title page.
 
@@ -77,3 +79,20 @@ author's contributions, affiliations and competing interests, then archive the
 approved revision and insert its version-specific DOI. The current documents
 intentionally retain these author/editor actions. No journal submission,
 publication, push or merge is part of this preparation.
+
+## First author-review revision
+
+The commented original `manuscript/research-guide.docx` is preserved. The current
+reading copy is `manuscript/research-guide-review-round-1.docx`, with a separate
+round-1 comparison and comment-resolution record. When another file is open for
+author comments, render to a new output name to avoid overwriting it:
+
+```sh
+quarto render index.qmd --to docx --profile submission --output research-guide-review-round-1.docx
+python3 scripts/word-layout.py manuscript/research-guide-review-round-1.docx
+```
+
+This revision's baseline was rebuilt from the exact pre-review source commit,
+then checked against the earlier accepted-content projection. This avoids
+formatting remnants from a previous redline being shown as new changes. Commands,
+validation and current file hashes are in `manuscript/review-round-1/`.

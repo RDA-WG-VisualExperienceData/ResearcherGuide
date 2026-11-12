@@ -1,10 +1,10 @@
 ### Data cleaning and preprocessing
 
-Retain unmodified device exports and identify saturation, values near the detection limit, non-wear, occlusion and observations outside the study window before analysis. Inspect time-series plots and distributions, and preserve the reason for each invalidated value. Missingness may depend on time of day or activity; a longer recording does not by itself remove that bias.
+Preprocessing starts with unmodified device exports and identification of saturation, values near the detection limit, non-wear, occlusion and observations outside the study window before analysis whenever possible. Time-series plots and distributions help reveal unusual observations, while recording the reason for each invalidated value makes decisions traceable. Missingness may depend on time of day or activity; a longer recording does not by itself remove that bias.
 
-Non-wear and occlusion are distinct. A covered sensor can be worn, and a removed device can still measure ambient light. Diaries, event markers, motion or temperature channels and device wear flags provide complementary evidence [@Guidolin2026BehavResMethods]. Low movement or zero illuminance alone cannot establish non-wear. Apply separate state flags and decide which states are admissible for the intended quantity, for example personal waking exposure or bedroom ambient light.
+Non-wear and occlusion are distinct. A covered sensor can be worn, and a removed device can still measure ambient light. Diaries, event markers, motion or temperature channels and device wear flags provide complementary evidence [@Guidolin2026BehavResMethods]. Low movement or zero illuminance alone cannot establish non-wear. Separate state flags allow eligibility decisions to reflect the intended quantity, for example personal waking exposure or bedroom ambient light.
 
-Missing values with timestamps are explicit gaps; absent observations are implicit gaps. Completing the intended time grid exposes missingness but does not reconstruct exposure. Avoid counting an unobserved interval as measured exposure when calculating durations. Irregular observations require methods that account for elapsed time, or justified rounding or aggregation. Adequate coverage depends on the metric, recording duration and pattern of missingness, so results from one missing-data simulation cannot establish a universal acceptable percentage [@Biller2026JExpoSciEnvironEpidemiol].
+Missing values with timestamps are explicit gaps; absent observations are implicit gaps. Completing the intended time grid exposes missingness but does not reconstruct exposure. Unobserved intervals do not contribute measured exposure when durations are calculated. Irregular observations require methods that account for elapsed time, or justified rounding or aggregation. Adequate coverage depends on the metric, recording duration and pattern of missingness, so results from one missing-data simulation cannot establish a universal acceptable percentage [@Biller2026JExpoSciEnvironEpidemiol].
 
 @tbl-preprocessing summarises decisions that should accompany the processed dataset.
 
@@ -19,23 +19,60 @@ Missing values with timestamps are explicit gaps; absent observations are implic
 
 : Decisions needed for a reproducible preprocessing workflow. {#tbl-preprocessing tbl-colwidths="[23,77]"}
 
-The following minimal example uses the dataset distributed with LightLogR to inspect gaps and the time series. It illustrates quality checking, not a complete analysis or a rule for excluding observations.
+The following example uses the participant and environmental recordings distributed with LightLogR to inspect gaps and the time series. The compact output shows the recording interval, number of gaps and number of missing observations for each series.
 
-```r
-library(LightLogR)
-x <- sample.data.environment
-gap_table(x)
-gg_days(x)
+```{r}
+#| label: manuscript-gap-check
+#| echo: true
+#| message: false
+
+x <- LightLogR::sample.data.environment
+gaps <- LightLogR::gap_table(x, get.df = TRUE)
+print(as.data.frame(gaps[c(
+  "Id", "interval", "number_gaps", "missing_data_n"
+)]), row.names = FALSE)
+```
+
+Neither series contains detected gaps. Complete timestamps alone do not establish valid wear or sensor accuracy. Plotting the unchanged recordings shows their daily patterns and the variation within each day (@fig-lightlogr-example); the symlog scale retains zero values alongside higher illuminances.
+
+```{r}
+#| label: manuscript-daily-plot
+#| echo: true
+
+daily_plot <- LightLogR::gg_days(
+  x, y.scale = LightLogR::symlog_trans(),
+  x.axis.format = "%d %b", colour = "#215B82", linewidth = 0.25
+)
+```
+
+```{r}
+#| label: fig-lightlogr-example
+#| echo: false
+#| fig-width: 6.2
+#| fig-height: 3.5
+#| fig-dpi: 300
+#| fig-cap: "Daily time series from the LightLogR example dataset. The panels show the environmental and participant recordings over the same six days, without aggregation or exclusions. The symlog vertical scale retains zero illuminance. These illustrative records demonstrate data inspection rather than a rule for accepting or excluding observations."
+#| fig-alt: "Environmental and participant melanopic EDI vary across six days."
+
+daily_plot + ggplot2::theme(
+  text = ggplot2::element_text(family = "Arial", size = 10),
+  plot.background = ggplot2::element_rect(fill = "white", colour = NA),
+  strip.background = ggplot2::element_rect(fill = "#E8F0F4", colour = NA),
+  strip.text = ggplot2::element_text(size = 10),
+  panel.grid.major.y = ggplot2::element_line(colour = "#E1E6EA"),
+  panel.grid.major.x = ggplot2::element_line(colour = "#D3DADE"),
+  panel.grid.minor.x = ggplot2::element_blank()
+)
 ```
 
 ### Aggregation and exploratory visualisation
 
-Choose the analysis interval for the research question. A mean, median or maximum preserves different information, and coarse intervals can obscure short exposures or shift threshold-based durations. Specify interval boundaries and how partial intervals and missing values contribute. A smoother figure should not silently become the input to the primary analysis.
+The analysis interval should match the research question. A mean, median or maximum preserves different information, and coarse intervals can obscure short exposures or shift threshold-based durations. Reproducible reporting specifies interval boundaries and how partial intervals and missing values contribute. Smoothing for visualisation is a separate decision from choosing the input to the primary analysis.
 
-Heatmaps summarise many days; daily curves show timing; continuous timelines and doubleplots reveal patterns crossing midnight. Distributions help identify unusual values, while aggregated profiles show between-day variation. Inspect individual records as well as group summaries so that smoothing does not hide gaps or anomalies.
+Heatmaps summarise many days; daily curves show timing; continuous timelines and doubleplots reveal patterns crossing midnight. Distributions help identify unusual values, while aggregated profiles show between-day variation. Individual records complement group summaries by revealing gaps or anomalies that smoothing can hide.
 
 ### Combining records and contextual information
 
-Join time-stamped diaries and other streams only after aligning participant identifiers and clocks. For sleep or non-wear episodes, define whether interval endpoints are included and check overlaps and unmatched records. Retain the provenance of these annotations. Sleep, non-wear and measured darkness are not interchangeable states.
+Reliable joining of time-stamped diaries and other streams depends on aligned participant identifiers and clocks. For sleep or non-wear episodes, documented endpoint conventions, checks for overlaps and unmatched records, and annotation provenance make the joins traceable. Sleep, non-wear and measured darkness are not interchangeable states.
 
-Astronomical dawn, dusk and day length can contextualise exposure using dates, location and a stated solar-angle definition. They describe daylight availability rather than the light reaching the participant. Retain time-zone information and protect precise location data when sharing records.
+Astronomical dawn, dusk and day length can contextualise exposure using dates, location and a stated solar-angle definition. They describe daylight availability rather than the light reaching the participant. Time-zone information supports interpretation, while sharing precise location data requires appropriate privacy protection.

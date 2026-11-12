@@ -1,0 +1,109 @@
+{
+  "checked_date": "2026-11-12",
+  "method": "Uncompressed native draw.io XML rendered with bounded local mxGraph primitive renderer, ReportLab and Poppler. Native app verification not claimed.",
+  "renderer": "scripts/render-drawio.py",
+  "renderer_sha256": "5db1a49e2333c4d6a6fb04a290fda53e17656a73d0cf0cc7e545460e9b4090d2",
+  "repeated_export_identical": true,
+  "output_file_count": 9,
+  "no_image_placeholders": true,
+  "glc_docs_url": "https://globallightcommons.github.io/glc-framework/docs/",
+  "glc_logo_url": "https://docs.globallightcommons.org/assets/GLC_Logo.png",
+  "figures": [
+    {
+      "name": "workflow-overview",
+      "source": "assets/diagrams/workflow-overview.drawio",
+      "source_sha256": "d55eaf1b7bdda2c8f77ee964978055484782917befd27fa14a47782925ef60b1",
+      "native_mxgraph_cells": 54,
+      "label_count": 31,
+      "all_label_lines_present_in_pdf": true,
+      "text_within_source_boxes": true,
+      "embedded_logo_sha256": null,
+      "png_size": [
+        4260,
+        2630
+      ],
+      "visually_inspected": true,
+      "outputs": [
+        {
+          "path": "images/generated/workflow-overview.png",
+          "sha256": "adc56b5aefc3f11a4d82522dfb434f178c4602ea4e091e30a7ad231d0c46f638",
+          "bytes": 359708
+        },
+        {
+          "path": "images/generated/workflow-overview.pdf",
+          "sha256": "cf83cd24777965fadcae228d7b82efbfc9c640fd9ad6274fd62ff57cdd1dbfc0",
+          "bytes": 67624
+        },
+        {
+          "path": "images/generated/workflow-overview.svg",
+          "sha256": "531e4887c8d0d48a20f31ba84bed4b759d42fe874ba67a557fe7fcf747aa2658",
+          "bytes": 13124
+        }
+      ]
+    },
+    {
+      "name": "auxiliary-data",
+      "source": "assets/diagrams/auxiliary-data.drawio",
+      "source_sha256": "7ad3bda7b8244789270c8a85eb6cfe158aff50a0e3ae04f7b866245d6fca7c29",
+      "native_mxgraph_cells": 24,
+      "label_count": 13,
+      "all_label_lines_present_in_pdf": true,
+      "text_within_source_boxes": true,
+      "embedded_logo_sha256": null,
+      "png_size": [
+        4260,
+        2250
+      ],
+      "visually_inspected": true,
+      "outputs": [
+        {
+          "path": "images/generated/auxiliary-data.png",
+          "sha256": "5a3132d13d0f202ba69963cbaf759237153b9d02a014b4b14445c4135447a6c9",
+          "bytes": 333437
+        },
+        {
+          "path": "images/generated/auxiliary-data.pdf",
+          "sha256": "0c06d33263eaa6ceb0eb83d4358fc9b7cc0b478a1e4e68900772c1abac89bb1a",
+          "bytes": 65952
+        },
+        {
+          "path": "images/generated/auxiliary-data.svg",
+          "sha256": "9755aa3b4e15ddb2bb352788c634740188a444ef88bcd4d5ee090005163d3daf",
+          "bytes": 5988
+        }
+      ]
+    },
+    {
+      "name": "metadata-domains",
+      "source": "assets/diagrams/metadata-domains.drawio",
+      "source_sha256": "7a00d4cc8fc5afb1c111a7510d34f746a07224d5cddabafb7f0bbb41c829cee5",
+      "native_mxgraph_cells": 54,
+      "label_count": 21,
+      "all_label_lines_present_in_pdf": true,
+      "text_within_source_boxes": true,
+      "embedded_logo_sha256": "1a1fb12606ee94ec9fcca11b55002ea21368958dba28527f0f19e9650b2b3837",
+      "png_size": [
+        4260,
+        2397
+      ],
+      "visually_inspected": true,
+      "outputs": [
+        {
+          "path": "images/generated/metadata-domains.png",
+          "sha256": "f57609abfba3b430261156a31fefdc142fb2ef7d9f2daef2899806aa2fa2e126",
+          "bytes": 475149
+        },
+        {
+          "path": "images/generated/metadata-domains.pdf",
+          "sha256": "fd8b2b8ab3a54d6fbba591eb0dbd2ebe60a04fff997762ec280141e71f6fde0d",
+          "bytes": 158815
+        },
+        {
+          "path": "images/generated/metadata-domains.svg",
+          "sha256": "a916bc1c256ef5ee7a5efa16b895164ba3c16905483ceb7e0acc87be52ef9bbb",
+          "bytes": 102140
+        }
+      ]
+    }
+  ]
+}

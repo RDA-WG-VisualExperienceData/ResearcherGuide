@@ -16,9 +16,9 @@ The original manuscript text was written by the authors. For this revision, Joha
 
 ## Data accessibility and reproducibility
 
-The guide and its source are available in the [ResearcherGuide repository](https://github.com/RDA-WG-VisualExperienceData/ResearcherGuide). The earlier guide is archived at [10.17617/6xca-cg59](https://doi.org/10.17617/6xca-cg59). Reproducible R notebooks and documented inputs for this revision accompany the project. The exposure example uses the public [Guidolin dataset](https://doi.org/10.5281/zenodo.16895188), and the spectral functions are distributed with LightLogR. Image-specific sources and licences appear in the captions and figure-provenance documentation. Supplementary file 1 is the field-study checklist.
+The guide and its source are available in the [ResearcherGuide repository](https://github.com/RDA-WG-VisualExperienceData/ResearcherGuide). Versioned source releases are archived in Zenodo [@SpitschanZauner2026GuideArchive]. Reproducible R notebooks and documented inputs for this revision accompany the project. The exposure example uses the public [Guidolin dataset](https://doi.org/10.5281/zenodo.16895188), and the spectral functions are distributed with LightLogR. Image-specific sources and licences appear in the captions and figure-provenance documentation. Supplementary file 1 is the field-study checklist.
 
-**Before submission:** archive the author-approved revision and add its version-specific DOI here. The earlier guide DOI does not identify this new revision.
+**Before submission:** archive the author-approved revision and add its version-specific DOI here. The Zenodo concept DOI links the project’s releases; the version-specific DOI must identify the approved revision.
 
 ## Supplementary files
 
