@@ -1,0 +1,129 @@
+# Figure data and provenance
+
+The project uses R and knitr for every scientific transformation. Render the two
+hidden producer documents from the repository root:
+
+```sh
+quarto render _figures.qmd
+quarto render _figures-exposure.qmd
+```
+
+The producers use the installed LightLogR package and export 600 dpi PNG and
+vector PDF figures to `images/generated/`. Original schematics also have SVG
+exports. The producers render as GFM notebooks, outside the website, so their R
+code and results remain readable. The manuscript embeds the exported images.
+
+## Spectral and geometric references
+
+`_figures.qmd` reads `LightLogR::alphaopic.action.spectra` directly. The installed
+version used was 0.10.3. Its α-opic functions derive from CIE S 026/E:2018 and its
+photopic function from the CIE 2° standard observer. No extrapolation or
+substitution for missing endpoint values is performed. The cosine response is
+calculated explicitly as `cos(angle * pi / 180)`; it is an ideal geometric
+reference, not observed device performance. Derived CSVs and the R session record
+are in `derived/`.
+
+Sources: [LightLogR](https://tscnlab.github.io/LightLogR/reference/alphaopic.action.spectra.html),
+[CIE S 026/E:2018](https://doi.org/10.25039/S026.2018),
+[CIE photopic data](https://cie.co.at/datatable/cie-spectral-luminous-efficiency-photopic-vision).
+The upstream data retain their source terms; this record does not relicense CIE
+material.
+
+## Public light-exposure example
+
+`exposure-input/` contains three unchanged public example files distributed with
+LightLogR 0.10.3 and originating from the
+[Guidolin dataset](https://doi.org/10.5281/zenodo.16895188). These are the same
+files used by the approved English production source in
+`SpitschanEtAl_BMCMed_2026/production/figure1/Figure_1.qmd`.
+
+The producer is an adaptation of that source, with repository paths,
+export names and self-contained citation wording changed. Its legend now reads
+"Meets threshold" and "Outside threshold", and its caption and alt text clarify
+logger placement and retained non-wear. These display changes distinguish the
+sensor comparison from adherence to eye-level exposure recommendations. The
+source data columns keep their original labels for exact comparison. The right export
+margin is enlarged to keep the 24:00 tick label clear of the image edge in Word.
+No data or analytical steps were changed. The source project
+declares CC BY 4.0 in `CITATION.cff` and is archived at
+[Zenodo](https://doi.org/10.5281/zenodo.20450929). Its public repository is
+[SpitschanEtAl_BMCMed_2026](https://github.com/tscnlab/SpitschanEtAl_BMCMed_2026).
+
+The retained method uses participant 205, 1 September 2023, the Europe/Berlin
+time zone, paired rooftop measurements, five-minute aggregation, diary-derived
+recommendation periods, and calculated civil dawn/dusk. It is an illustrative
+individual day, not an estimate for a population. The pre-bed period is the
+three hours before sleep; thresholds are those of
+[Brown et al. (2022)](https://doi.org/10.1371/journal.pbio.3001571).
+
+`exposure-reference/` holds the four unchanged derived CSVs from the approved
+BMC production materials. The new producer checks exact R equality of the
+recreated data with this reference. `derived/exposure/` contains the recreated
+data, check result and session information, including input MD5 checksums.
+
+## Attributed schematic adaptations
+
+The auxiliary-data diagram is a simplified R redraw of Figure 2 in
+[Zauner et al. (2026)](https://doi.org/10.1038/s44323-025-00067-9), CC BY 4.0.
+The metadata-domain diagram is a simplified R redraw based on
+[Spitschan et al. (2024)](https://doi.org/10.1186/s44247-024-00113-9), CC BY 4.0.
+Both change layout and wording. The latter represents the foundational four
+metadata domains, not the full current Global Light Commons schema.
+
+## Published metrics panel
+
+`assets/figure-sources/Spitschan-Zauner-2026-Figure-2.pdf` is the author-supplied
+vector Figure 2 from *Light Exposure as a Modifiable Determinant of Mental
+Health*, [Spitschan and Zauner (2026)](https://doi.org/10.1007/s11920-026-01671-7),
+*Current Psychiatry Reports* 28, 24. The article and figure are CC BY 4.0.
+Panel A is reproduced, with panels B and C cropped away and no content changes.
+The PDF crop and PNG rendering are reproducible with
+`python scripts/extract-metrics-panel.py` (pypdf and Poppler required).
+This optional PDF extraction utility is not part of the scientific R workflow.
+
+## Form-factor illustration
+
+The retained `images/wearing_locations.png` illustrates the designs credited to
+Max Dobberkau in [Zauner, Biller and Spitschan (2025)](https://doi.org/10.12688/openreseurope.20985.1).
+The companion ORE repository includes the individual illustration assets and
+the published article acknowledges Max Dobberkau explicitly. Credit the
+illustrator in the figure caption as well as citing the article. The article
+is available under the Creative Commons Attribution licence; its underlying
+data use CC BY 4.0 and code uses MIT.
+
+CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/>.
+
+## Verification, 12 November 2026
+
+- R 4.6.1; LightLogR 0.10.3; ggplot2 4.0.3; dplyr 1.2.1; tidyr 1.3.2;
+  patchwork 1.3.2; ragg 1.5.0; svglite 2.2.2; Quarto 1.9.37.
+- Both producer documents executed successfully with the installed library via
+  `RENV_CONFIG_AUTOLOADER_ENABLED=false quarto render <producer>.qmd`.
+  This explicitly bypassed the legacy project renv bootstrap, which waited for
+  an unwritable sandbox lock; it did not restore or change the lockfile.
+- All four exposure-derived tables matched their approved source tables exactly
+  when read and compared in R with `all.equal(..., check.attributes = TRUE)`.
+- PDF previews of every generated figure were inspected for clipping, overlap
+  and legibility. The metric panel was checked against the complete source PDF.
+- The system emitted a Fontconfig cache warning but embedded Arial text in the
+  vector PDFs and produced readable PNGs. No scientific warning was suppressed.
+
+### Placement and threshold interpretation
+
+The published source study describes a spectacle-mounted ActLumus logger during
+wake and instructed upward-facing bedside placement during sleep
+([Guidolin et al., 2026](https://doi.org/10.3758/s13428-025-02823-y), Methods,
+verified in the internal browser on 12 November 2026). The illustrative producer
+uses the sleep diary, not the wear log, and retains non-wear measurements. Its
+colours compare sensor readings with Brown thresholds; they do not establish
+individual adherence to an eye-level exposure recommendation. The source
+measurement tables and approved BMC computations are unchanged.
+
+### Declared environment
+
+The project `renv.lock` was updated from the installed R 4.6.1 library after the
+independent review, adding patchwork, ragg, svglite and their font dependencies
+and aligning the dependencies used by the successful renders. Use
+`renv::restore()` with R 4.6.1 for a separate library. Package restoration from
+remote repositories was not repeated in this session; execution was verified
+against the recorded installed versions.

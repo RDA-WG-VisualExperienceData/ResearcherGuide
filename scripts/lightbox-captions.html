@@ -1,0 +1,13 @@
+<script>
+// Quarto captures lightbox titles before citeproc resolves caption citations.
+// Reuse the rendered caption so enlarged figures show the same author-year text.
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("a.lightbox").forEach((link) => {
+    const caption = link.closest("figure")?.querySelector("figcaption");
+    if (caption) {
+      link.setAttribute("title", caption.textContent.replace(/\s+/g, " ").trim());
+    }
+  });
+  if (window.lightboxQuarto) window.lightboxQuarto.reload();
+});
+</script>

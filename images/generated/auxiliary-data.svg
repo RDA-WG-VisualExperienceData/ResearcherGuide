@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='511.20pt' height='259.20pt' viewBox='0 0 511.20 259.20'>
+<g class='svglite'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+    .svglite text {
+      white-space: pre;
+    }
+    .svglite g.glyphgroup path {
+      fill: inherit;
+      stroke: none;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw1MTEuMjB8MC4wMHwyNTkuMjA='>
+    <rect x='0.00' y='0.00' width='511.20' height='259.20' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw1MTEuMjB8MC4wMHwyNTkuMjA=)'>
+<rect x='0.00' y='0.000000000000057' width='511.20' height='259.20' style='stroke-width: 0.00; stroke: none;' />
+</g>
+<defs>
+  <clipPath id='cpMy45OXw1MDcuMjF8My45OXwyNTUuMjE='>
+    <rect x='3.99' y='3.99' width='503.23' height='251.23' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMy45OXw1MDcuMjF8My45OXwyNTUuMjE=)'>
+<rect x='38.18' y='51.03' width='208.36' height='65.78' style='stroke-width: 1.39; stroke: #0073C2; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFFFFF;' />
+<rect x='264.66' y='51.03' width='208.36' height='65.78' style='stroke-width: 1.39; stroke: #087F8C; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFFFFF;' />
+<rect x='38.18' y='142.39' width='208.36' height='65.78' style='stroke-width: 1.39; stroke: #0073C2; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFFFFF;' />
+<rect x='264.66' y='142.39' width='208.36' height='65.78' style='stroke-width: 1.39; stroke: #087F8C; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFFFFF;' />
+<text x='142.36' y='70.64' text-anchor='middle' style='font-size: 11.38px; font-weight: bold;fill: #0073C2; font-family: "Arial";' textLength='133.83px' lengthAdjust='spacingAndGlyphs'>Wearable measurements</text>
+<text x='368.84' y='70.64' text-anchor='middle' style='font-size: 11.38px; font-weight: bold;fill: #087F8C; font-family: "Arial";' textLength='110.62px' lengthAdjust='spacingAndGlyphs'>Auxiliary time series</text>
+<text x='142.36' y='161.99' text-anchor='middle' style='font-size: 11.38px; font-weight: bold;fill: #0073C2; font-family: "Arial";' textLength='146.67px' lengthAdjust='spacingAndGlyphs'>Device and dataset context</text>
+<text x='368.84' y='161.99' text-anchor='middle' style='font-size: 11.38px; font-weight: bold;fill: #087F8C; font-family: "Arial";' textLength='159.91px' lengthAdjust='spacingAndGlyphs'>Study and participant context</text>
+<text x='142.36' y='89.04' text-anchor='middle' style='font-size: 10.24px;fill: #183446; font-family: "Arial";' textLength='145.62px' lengthAdjust='spacingAndGlyphs'>Light and other sensor channels</text>
+<text x='142.36' y='104.40' text-anchor='middle' style='font-size: 10.24px;fill: #183446; font-family: "Arial";' textLength='98.98px' lengthAdjust='spacingAndGlyphs'>Device event markers</text>
+<text x='368.84' y='89.04' text-anchor='middle' style='font-size: 10.24px;fill: #183446; font-family: "Arial";' textLength='124.56px' lengthAdjust='spacingAndGlyphs'>Sleep and non-wear diaries</text>
+<text x='368.84' y='104.40' text-anchor='middle' style='font-size: 10.24px;fill: #183446; font-family: "Arial";' textLength='163.86px' lengthAdjust='spacingAndGlyphs'>Experience logs; ambient conditions</text>
+<text x='142.36' y='180.39' text-anchor='middle' style='font-size: 10.24px;fill: #183446; font-family: "Arial";' textLength='142.20px' lengthAdjust='spacingAndGlyphs'>Model, calibration and firmware</text>
+<text x='142.36' y='195.76' text-anchor='middle' style='font-size: 10.24px;fill: #183446; font-family: "Arial";' textLength='170.11px' lengthAdjust='spacingAndGlyphs'>Sampling, placement and instructions</text>
+<text x='368.84' y='180.39' text-anchor='middle' style='font-size: 10.24px;fill: #183446; font-family: "Arial";' textLength='118.89px' lengthAdjust='spacingAndGlyphs'>Protocol and study groups</text>
+<text x='368.84' y='195.76' text-anchor='middle' style='font-size: 10.24px;fill: #183446; font-family: "Arial";' textLength='166.70px' lengthAdjust='spacingAndGlyphs'>Participant characteristics; outcomes</text>
+<text x='255.60' y='34.80' text-anchor='middle' style='font-size: 10.81px; font-weight: bold;fill: #183446; font-family: "Arial";' textLength='152.97px' lengthAdjust='spacingAndGlyphs'>TIME-DEPENDENT RECORDS</text>
+<text x='255.60' y='232.13' text-anchor='middle' style='font-size: 10.81px; font-weight: bold;fill: #183446; font-family: "Arial";' textLength='173.53px' lengthAdjust='spacingAndGlyphs'>CONTEXT FOR INTERPRETATION</text>
+<line x1='142.36' y1='140.56' x2='142.36' y2='118.64' style='stroke-width: 1.17; stroke: #637A89; stroke-linecap: butt;' />
+<polyline points='139.84,136.20 142.36,140.56 144.88,136.20 ' style='stroke-width: 1.17; stroke: #637A89; stroke-linecap: butt;' />
+<polyline points='144.88,123.00 142.36,118.64 139.84,123.00 ' style='stroke-width: 1.17; stroke: #637A89; stroke-linecap: butt;' />
+<line x1='368.84' y1='140.56' x2='368.84' y2='118.64' style='stroke-width: 1.17; stroke: #637A89; stroke-linecap: butt;' />
+<polyline points='366.32,136.20 368.84,140.56 371.36,136.20 ' style='stroke-width: 1.17; stroke: #637A89; stroke-linecap: butt;' />
+<polyline points='371.36,123.00 368.84,118.64 366.32,123.00 ' style='stroke-width: 1.17; stroke: #637A89; stroke-linecap: butt;' />
+</g>
+<g clip-path='url(#cpMC4wMHw1MTEuMjB8MC4wMHwyNTkuMjA=)'>
+</g>
+</g>
+</svg>

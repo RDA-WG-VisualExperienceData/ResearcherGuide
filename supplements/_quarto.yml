@@ -1,0 +1,7 @@
+project:
+  type: default
+  output-dir: ../manuscript
+  render:
+    - field-study-checklist.qmd
+execute:
+  enabled: false

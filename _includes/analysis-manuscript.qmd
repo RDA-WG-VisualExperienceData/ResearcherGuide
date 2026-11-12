@@ -1,0 +1,41 @@
+### Data cleaning and preprocessing
+
+Retain unmodified device exports and identify saturation, values near the detection limit, non-wear, occlusion and observations outside the study window before analysis. Inspect time-series plots and distributions, and preserve the reason for each invalidated value. Missingness may depend on time of day or activity; a longer recording does not by itself remove that bias.
+
+Non-wear and occlusion are distinct. A covered sensor can be worn, and a removed device can still measure ambient light. Diaries, event markers, motion or temperature channels and device wear flags provide complementary evidence [@Guidolin2026BehavResMethods]. Low movement or zero illuminance alone cannot establish non-wear. Apply separate state flags and decide which states are admissible for the intended quantity, for example personal waking exposure or bedroom ambient light.
+
+Missing values with timestamps are explicit gaps; absent observations are implicit gaps. Completing the intended time grid exposes missingness but does not reconstruct exposure. Avoid counting an unobserved interval as measured exposure when calculating durations. Irregular observations require methods that account for elapsed time, or justified rounding or aggregation. Adequate coverage depends on the metric, recording duration and pattern of missingness, so results from one missing-data simulation cannot establish a universal acceptable percentage [@Biller2026JExpoSciEnvironEpidemiol].
+
+@tbl-preprocessing summarises decisions that should accompany the processed dataset.
+
+| Step | Decision to document |
+|:---|:---|
+| Import | Device format, units, locale, clock setting and time zone. |
+| Inspect | Duplicates, irregular intervals, gaps, saturation and implausible values. |
+| Annotate | Source and interval boundaries of sleep, non-wear and occlusion flags. |
+| Invalidate | Exclusion rule and reason, while retaining original values. |
+| Aggregate | Interval, alignment, summary function and missing-value handling. |
+| Summarise | Metric definition, eligible time window, coverage and denominator. |
+
+: Decisions needed for a reproducible preprocessing workflow. {#tbl-preprocessing tbl-colwidths="[23,77]"}
+
+The following minimal example uses the dataset distributed with LightLogR to inspect gaps and the time series. It illustrates quality checking, not a complete analysis or a rule for excluding observations.
+
+```r
+library(LightLogR)
+x <- sample.data.environment
+gap_table(x)
+gg_days(x)
+```
+
+### Aggregation and exploratory visualisation
+
+Choose the analysis interval for the research question. A mean, median or maximum preserves different information, and coarse intervals can obscure short exposures or shift threshold-based durations. Specify interval boundaries and how partial intervals and missing values contribute. A smoother figure should not silently become the input to the primary analysis.
+
+Heatmaps summarise many days; daily curves show timing; continuous timelines and doubleplots reveal patterns crossing midnight. Distributions help identify unusual values, while aggregated profiles show between-day variation. Inspect individual records as well as group summaries so that smoothing does not hide gaps or anomalies.
+
+### Combining records and contextual information
+
+Join time-stamped diaries and other streams only after aligning participant identifiers and clocks. For sleep or non-wear episodes, define whether interval endpoints are included and check overlaps and unmatched records. Retain the provenance of these annotations. Sleep, non-wear and measured darkness are not interchangeable states.
+
+Astronomical dawn, dusk and day length can contextualise exposure using dates, location and a stated solar-angle definition. They describe daylight availability rather than the light reaching the participant. Retain time-zone information and protect precise location data when sharing records.

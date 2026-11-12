@@ -1,0 +1,23 @@
+project:
+  output-dir: manuscript
+  render:
+    - index.qmd
+
+format:
+  docx:
+    output-file: research-guide.docx
+    toc: false
+    reference-doc: styles/melidos-reference.docx
+    filters:
+      - scripts/authors-block/authors-block.lua
+    fig-width: 6.2
+    fig-dpi: 300
+    fig-cap-location: bottom
+    tbl-cap-location: bottom
+    keep-md: true
+
+execute:
+  freeze: false
+  cache: false
+
+date: ""

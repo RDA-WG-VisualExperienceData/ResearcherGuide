@@ -1,9 +1,16 @@
 project:
-  type: manuscript
+  type: website
+  output-dir: _site
   render:
-    - "*.qmd"
+    - index.qmd
+    - checklist.qmd
+    - about.qmd
+    - license.qmd
+    - contributing.qmd
+    - imprint.qmd
   resources:
     - output/pdf/light-dosimetry-field-trial-checklist.pdf
+    - data/figures/README.md
 
 website:
   title: "Researcher Guide"
@@ -15,7 +22,7 @@ website:
   bread-crumbs: true
   page-footer:
     center: |
-      [![](assets/logo-mpi.png)(https://www.kyb.tuebingen.mpg.de/en)
+      [![](assets/logo-mpi.png)](https://www.kyb.tuebingen.mpg.de/en)
     right: "[Imprint](imprint.qmd)"
   navbar:
     logo: images/RDA_Logotype_CMYK.png
@@ -42,10 +49,10 @@ format:
       - cosmo
       - brand
     css: styles.css
+    include-after-body: scripts/lightbox-captions.html
     toc: true
     comments:
       hypothesis: false
-    format:
     toc-location: left
     toc-depth: 3
     toc-expand: 2
@@ -74,4 +81,10 @@ execute:
   warning: false
   message: false
   error: false
-  freeze: auto
+  freeze: false
+
+engine: knitr
+csl: styles/data-science-journal.csl
+link-citations: true
+link-bibliography: true
+reference-section-title: References

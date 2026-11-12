@@ -8,3 +8,11 @@
 .positai
 
 **/*.quarto_ipynb
+
+# Local submission documents, checks, and frozen comparison baseline.
+/manuscript/
+/_figures*.md
+/_figures*_files/
+/index.docx.md
+/index_files/figure-docx/
+/scripts/**/__pycache__/

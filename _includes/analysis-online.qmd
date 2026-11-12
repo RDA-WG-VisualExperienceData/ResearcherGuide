@@ -1,0 +1,406 @@
+### Data cleaning and preprocessing
+
+Depending on the device, participant compliance, and other factors, it is commonly necessary to invalidate some of the measurements recorded by a device. Reasons include aspects such as:
+
+- out of range measurements (beyond sensor saturation and at the noise level)
+
+- non-wear
+
+- device occlusion
+
+- recordings outside relevant time frames
+
+Invalid observations need not be randomly distributed. Non-wear during particular activities or times of day can systematically remove exposure contexts and bias summaries.
+
+The following sanity checks are recommended:
+
+-   Visualisation of raw time series for the available sensors
+-   Visualisation of histograms to identify distributions of data and outliers
+
+#### Non-wear
+
+Participants likely have to remove their wearable devices at some point of a data collection. These times may or may not reflect the visual environment of the participants, but they need to be identified in any case. Ideally the protocol specifies certain actions when a device is removed and put on again. E.g., an entry in a companion app, putting the device in a black bag, or setting it on the night stand, face up, so that it can record the ambient light level of the sleep environment. Occlusion and non-wear are distinct states: a worn sensor may be covered, while a removed sensor may still measure ambient light. Retain separate flags and specify which states are admissible for each analysis. These are some typical ways how to identify non-wear times:
+
+- Use external, time-stamped information, such as from a companion app that logs non-wear. These can be easily added to the time series and invalidated (see @sec-merging_data_streams). The downside is that participants regularly forget to log these events which requires additional oversight by the experimenter or visual checks of the data.
+- If the protocol uses a dark storage bag during non-wear, combine that instruction with a diary or event marker. Zero readings alone cannot establish non-wear, because genuine darkness, occlusion and detection limits can produce similar observations.
+- Analyse the variance/standard deviation of the sensor reading or an actimetry measurement (if available) in a rolling window, e.g. 2 minutes when sampling every 10 seconds. Times of low variance often indicate non-wear, but can show false positives if a person is not moving, the ambient environment would still be represented (night stand), and zero-lux readings. False negatives can occur if a device is not worn according to protocol, but still shows high variance, e.g. activity with occlusion, or a moving environment, such as a train. If the measurement interval is too large, it will also not be reliable.
+- Some sensors have automated wear detection and usually show in a column, whether the device was worn or not. It is easy to invalidate those measurements, but may overwrite helpful readings of the ambient environment (night stand).
+
+Every method to capture non-wear has up and downsides. [@Guidolin2026BehavResMethods] provides a comparison of different methods. In general it is recommended to brief participants on the importance of strict wear, following non-wear procedures laid out in the protocol, and to evaluate the amount and timing of missing data. Longer recording does not by itself remove systematic non-wear bias.
+
+#### Implicit and explicit missing data
+
+Missingness and sampling regularity must be made explicit before metric calculation. A regular grid is useful for methods that require it, but irregular observations can also be analysed with methods that correctly account for elapsed time.
+
+- **Explicit missing data** have a timestamp but no valid measurement (`NA`). Preserve the reason for invalidation separately. Adequate coverage depends on the metric and the timing of missingness, not only on its overall proportion. Results from missing-data simulations are specific to their recording duration, metrics and missingness mechanism [@Biller2026JExpoSciEnvironEpidemiol].
+- **Implicit gaps** are absent observations. A difference between timestamps must not automatically be counted as observed exposure. Completing the intended grid can expose such gaps as `NA`; it does not recover the missing measurements.
+- **Irregular data** occur off the intended grid. Rounding or aggregation may help where justified, but can merge observations or change duration estimates. State how interval boundaries, duplicates and missing values are handled.
+
+To illustrate these types of data, let us consider a week of data measured in the environment and from a participant.
+
+::: {.column-page-inset}
+::: {.panel-tabset group="top_group"}
+
+#### Implicit gaps
+
+If we remove all data below 1000 lx, we create implicit gaps, because the observations are dropped, as shown here (full time series is shown in grey):
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| echo: true
+#| fig-width: 12
+sample.data.environment |>
+  gg_days(col = "grey") +
+  geom_line(data = \(x) filter(x, MEDI >= 1000))
+```
+
+#### Explicit gaps
+
+If we set all data below 1000 lx to *NA*, we create explicit gaps, because the observations are **not** dropped, as shown here (full time series is shown in grey):
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| echo: true
+#| fig-width: 12
+sample.data.environment |>
+  gg_days(col = "grey") +
+  geom_line(data = \(x) mutate(x, MEDI = ifelse(MEDI >=1000, MEDI, NA)))
+```
+
+#### Irregular data
+
+We can simulate irregular data by offsetting measurements on the second day by 5 seconds.
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| echo: true
+#| fig-width: 12
+irregular_data <- sample.data.environment |> add_Date_col(as.wday = TRUE) |> mutate(Datetime = ifelse(Date == "Wed", Datetime +5, Datetime) |> as.POSIXct(tz = "Europe/Berlin"))
+irregular_data |>
+  gg_gaps(show.irregulars = TRUE, include.implicit.gaps = FALSE)
+```
+
+:::
+:::
+
+::: {.column-page-inset}
+::: {.panel-tabset group="top_group"}
+
+#### Implicit gaps
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> filter(MEDI >= 1000) |> gap_table() |>
+  opt_css("
+  .gt_table, .gt_table * {
+    font-size: clamp(10px, calc(1vw + 8px), 12px);
+  }
+")
+```
+
+::: {.callout-note}
+Note that the implicit line is connected, as the plot considers the time series as a single (uninterrupted) series.
+:::
+
+#### Explicit gaps
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> mutate(MEDI = ifelse(MEDI >=1000, MEDI, NA)) |> gap_table()
+```
+
+#### Irregular data
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+irregular_data |> gap_table(include.implicit.gaps = FALSE)
+```
+
+::: {.callout-note}
+Note that this step creates not only irregular data, but also implicit gaps, because the original measurement at the regular interval is missing. For brevity, implicit gaps will be omitted in both representations
+:::
+
+:::
+:::
+
+#### Aggregation
+
+It can be sensible to change the analysis interval from the recording interval. Common use cases include:
+
+- Removing irregular data
+
+- Reducing n, both for computational time and/or easier legibility (visualizations)
+
+- Satisfying requirements for certain metrics (e.g., [interdaily stability](https://tscnlab.github.io/LightLogR/reference/interdaily_stability.html) is calculated based on hourly means)
+
+When changing the observation interval, three key aspects need to be considered:
+
+- Is the resolution still sufficient to help answer the analysis question at hand? E.g., looking at the variance of data to assess movement or wear only makes sense in the seconds range. The required resolution depends on the detection method and should be validated for the device and protocol. To consider another case - if the time spent outside is of relevance, and short periods of 15 to 30 minutes are considered relevant, then looking at 1-hour intervals is too coarse.
+
+- How are the values for the new interval calculated? Is it the mean, median, max, sum, mode, or some custom function? How are missing observations treated?
+
+- How are time stamps binned? Are values around the new time points taken into consideration (round), or are they rounded up or down (floor/ceiling)? Are all values considered equally, or depending on their time distance (in the case of irregular data)
+
+These decisions heavily influence the outcome and need to be made deliberately. For illustration, the tabs below compare several intervals; an interval suitable for a figure may be too coarse for a duration or timing metric. The following tabs show aggregation through means.
+
+::: {.panel-tabset}
+
+#### 10-second
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date() |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+
+#### 30-second
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date(unit = "30 secs") |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+#### 1-minute
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date(unit = "1 min") |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+#### 5-minute
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date(unit = "5 min") |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+#### 15-minute
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date(unit = "15 min") |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+#### 30-minute
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date(unit = "30 min") |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+#### 1-hour
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date(unit = "1 hour") |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+#### 2-hours
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date(unit = "2 hour") |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+#### 6-hours
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date(unit = "6 hour") |> gg_doubleplot() +
+  coord_cartesian(ylim = c(0,10^5), expand = FALSE)
+```
+
+:::
+
+### Exploration and exploratory visualization
+
+Exploring the time series in various regards is key for grasping typical and anomalous patterns. Common ways are shown below:
+
+::: {.panel-tabset}
+
+#### Heatmap
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| fig-width: 12
+sample.data.environment |> gg_heatmap(doubleplot = "next")
+```
+
+Shows a dense, color-coded overview across long periods and many participants
+
+#### Day-based
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| fig-height: 7
+sample.data.environment |> gg_day(geom = "line", aes_col = Id)
+```
+
+Good solution to look at individual dates or days of the week.
+
+#### Timeline-based
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| fig-width: 10
+sample.data.environment |> gg_days(aes_col = Id) + theme(legend.position = "bottom")
+```
+
+Practical to visualize longer periods as a continuous timeline, separated by groups
+
+#### Doubleplot
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |> aggregate_Date() |> gg_doubleplot(aes_fill = Id) + theme(legend.position = "bottom")
+```
+
+Useful to inspect patterns across midnight.
+
+#### Aggregated data
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| fig-width: 8
+sample.data.environment |>
+  aggregate_Date(
+    unit = "30 min",
+    numeric.handler = median,
+    u95 = quantile(MEDI, 0.975),
+    u75 = quantile(MEDI, 0.875),
+    u50 = quantile(MEDI, 0.75),
+    l50 = quantile(MEDI, 0.25),
+    l75 = quantile(MEDI, 0.125),
+    l95 = quantile(MEDI, 0.025)
+  ) |>
+  gg_day(geom = "blank", x.axis.breaks = hms::hms(hours = seq(0, 24, by = 6))) +
+  geom_ribbon(aes(ymin=l50, ymax = u50, fill = Id, col = Id), size = 0.25, alpha = 0.3) +
+  geom_ribbon(aes(ymin=l75, ymax = u75, fill = Id, col = Id), size = 0.25, alpha = 0.3) +
+  geom_ribbon(aes(ymin=l95, ymax = u95, fill = Id, col = Id), size = 0.25, alpha = 0.3) +
+  geom_line(aes(y= MEDI, group = Id)) +
+  facet_wrap(~Id) +
+  guides(fill = "none", color = "none") +
+  theme(panel.spacing = unit(3, "lines"))
+
+```
+
+Condense single datasets to one day, indicating the spread of (95%, 75%, 50%) of data through colored ribbons.
+
+*Note, data were aggregated to 30 minute intervals in addition to the aggregation into one day*
+
+#### Boxplot
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| fig-width: 8
+sample.data.environment |>
+  cut_Datetime(unit = "1 hour", type = "floor") |>
+  add_Time_col(Datetime.rounded, Time.colname = Time.rounded) |>
+  gg_day(geom = "boxplot", aes_fill = Id, alpha = 0.5, aes_col = Id, group = interaction(Id, Time.rounded), facetting = FALSE)
+
+```
+
+Similar approach to aggregated data, but expressing the spread through boxplots (1-hour intervals)
+
+#### Histogram
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |>
+  ggplot(aes(x=MEDI, fill = Id)) +
+  geom_histogram(bins = 30, aes(y = after_stat(ncount))) +
+  ggsci::scale_fill_jco() +
+  cowplot::theme_cowplot() +
+  scale_x_continuous(trans = "symlog", breaks = c(0, 10^(0:5)),
+                     labels = \(x) label_parsed(ifelse(x == 0, 0, paste0("10^",log10(x))))) +
+  facet_wrap(~Id) +
+  labs(y = "Scaled count")+
+  guides(fill = "none")
+
+```
+
+Nice overview to catch outliers.
+
+#### Cumulative distribution
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+sample.data.environment |>
+  add_Time_col() |>
+  Brown_cut(vector_labels = c("<1lx", "1 - 10lx", "10 - 250lx", "> 250lx")) |>
+  ggplot(aes(x= Time, after_stat(count), fill = fct_rev(state))) +
+  geom_density(position = "fill", col = NA, bw = 60*5) +
+  facet_wrap(~Id) +
+  scale_fill_manual(values = c("yellow", "darkgrey", "lightgrey", "black")) +
+  cowplot::theme_cowplot() +
+  labs(fill = "mel EDI", y = "Cumulative percentage") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_x_time(breaks = hms::hms(hours = seq(0, 24, by = 6)),
+                                 labels = scales::label_time(format = "%H:%M"),
+                          expand = c(0,0),
+                          limits = c(0,24*3600))+
+  theme(panel.spacing = unit(2.5, "lines"))
+
+```
+
+Condensed dataset to value-bins per time of day across multiple days (5-minute bandwidth for smoothing).
+
+:::
+
+### Merging data streams {#sec-merging_data_streams}
+
+Various time-stamped data streams have to be merged on a regular basis. This includes the addition of, e.g., a non-wear diary, sleep and wake times, or concurrent measurements, e.g. from environmental measurements.
+
+In most circumstances, the data to be added to the time series will be of a much lower sampling frequency (e.g., sleep-wake will only contain two values per day), which makes the addition easy through techniques like the [non-equi join](https://dplyr.tidyverse.org/reference/join_by.html), e.g., adding a state of `sleep` to observations within recorded sleep episodes. Define interval boundaries explicitly and check unmatched or overlapping episodes.
+
+![](images/merging_streams.png)
+
+See @sec-implementation for standardized ways to realize these functions during analysis, e.g. from [LightLogR](https://tscnlab.github.io/LightLogR/articles/states.html#example-sleepwake-data)
+
+![](images/sleep_wake.png)
+
+### Adding context to the time series
+
+Connecting time series data with context-specific data can provide valuable insights or be a necessary step towards metric calculation.
+
+One example to highlight are location-specific details, such as photoperiod. Astronomical dawn, dusk and day length can be estimated from coordinates, dates and a chosen solar-angle definition. They provide context for daylight availability, rather than a measurement of daylight reaching the participant. Protect precise location data when sharing these annotations.
+
+```{r}
+#| eval: !expr knitr::is_html_output()
+#| fig-width: 10
+sample.data.environment |>
+  aggregate_Datetime("15 mins") |>
+  remove_partial_data(by.date = TRUE) |>
+  gg_days(geom = "ribbon", alpha = 0.5, aes_fill = "ID", aes_col = "ID") |>
+  gg_photoperiod(c(47, 9)) +
+  coord_cartesian(expand = FALSE) +
+  guides(fill = "none", color = "none")
+
+sample.data.environment |>
+  add_Date_col(group.by = TRUE, as.wday = TRUE) |>
+  summarize(duration_above_threshold(MEDI, Datetime, threshold = 10, as.df = TRUE), .groups = "drop") |>
+  group_by(Id) |>
+  summarize_numeric() |>
+  gt() |> tab_header(md("Time above 10 lx mel EDI **without** taking photoperiod into account"))|>
+  tab_options(table.width = px(600))
+
+sample.data.environment |>
+  add_photoperiod(c(47, 9)) |>
+  add_Date_col(group.by = TRUE, as.wday = TRUE) |>
+  group_by(photoperiod.state, .add = TRUE) |>
+  summarize(duration_above_threshold(MEDI, Datetime, threshold = 10, as.df = TRUE), .groups = "drop") |>
+  group_by(Id, photoperiod.state) |>
+  summarize_numeric() |>
+  gt() |> tab_header("Time above 10 lx mel EDI taking photoperiod into account") |>
+  tab_options(table.width = px(600)) |>
+  cols_label(photoperiod.state = "")
+
+```

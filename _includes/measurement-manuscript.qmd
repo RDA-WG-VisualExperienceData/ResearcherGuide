@@ -1,0 +1,83 @@
+## Selecting devices
+
+Device choice should follow the exposure question. Wearable loggers differ in measured quantities, operating range, placement and usability; reviews provide an overview rather than a universal reference device [@vanDuijnhoven2025BuildEnviron; @Honekopp2023ClinOphthalmol; @Danilenko2022AppliedSci]. Comparisons now include viewing distance alongside illumination, but agreement between devices does not establish accuracy against a reference standard [@Sah2026NPJTimingSleep].
+
+### Spectral and directional characteristics
+
+Human photoreceptors have different spectral sensitivities: cones support daylight vision, rods support dim-light vision, and melanopsin-containing intrinsically photosensitive retinal ganglion cells contribute to responses to ambient light. CIE S 026/E:2018 defines the corresponding α-opic quantities, incorporating filtering by the ocular media for a standard observer [@CIE2018CIES026; @Lucas2014TrendsNeurosci]. These functions differ from raw photopigment absorption spectra and individual ocular transmission.
+
+Photopic illuminance weights light by $V(\lambda)$ and is not interchangeable with melanopic equivalent daylight illuminance (EDI). An illuminance value and measurement distance alone do not fully specify a circadian or neuroendocrine exposure. Report relevant spectral quantities, geometry and viewing conditions. Ordinary lux meters generally measure photopic illuminance; neither their readings nor unvalidated RGB channels establish photoreceptor-specific stimulation [@CIE2018CIES026].
+
+Devices estimate these quantities from discrete channels or measured spectra. Check how closely channel sensitivities match the intended weighting functions. Directional response also matters: ideal irradiance and illuminance sensors weight incident light by the cosine of its angle from the sensor normal. A narrow field of view can omit substantial peripheral or overhead illumination. Obtain or measure the actual spectral and directional responses rather than assuming the reference functions in @fig-sensor-characteristics describe the device [@Spitschan2022DigitHealth].
+
+![Spectral and directional reference functions. A: CIE α-opic spectral sensitivities and the photopic luminous efficiency function from LightLogR [@CIE2018CIES026; @Zauner2025JOpenSourceSoftw]. B: ideal cosine response, with incidence measured from the sensor normal. These are reference functions, not measured responses of a particular device.](images/generated/sensor-characteristics.png){#fig-sensor-characteristics width=100% fig-alt="Five α-opic spectral sensitivity curves and a dashed photopic function span visible wavelengths. The adjacent ideal cosine curve falls from one at normal incidence to zero at plus or minus 90 degrees."}
+
+### Additional modalities and wearing position
+
+Select additional channels for a defined purpose. UV and IR measurements require calibration; cameras add spatial and colour information but raise dynamic-range and privacy questions. Distance sensors support near-work questions, while motion, temperature or capacitance channels may inform wearing state. Validate these uses under the intended conditions [@vanDuijnhoven2025BuildEnviron; @Sah2026NPJTimingSleep]. Stillness or darkness alone cannot establish non-wear, and a worn sensor may be occluded. Diaries and event buttons provide complementary evidence, although participants may omit entries [@Guidolin2026BehavResMethods].
+
+Placement affects both participant burden and measurement validity (@fig-form-factors). Sleeves can cover wrist devices; outer garments can cover clips or lanyards. Spectacle-mounted devices may better approximate the geometry near the eye but can burden some participants or activities [@Zauner2025OpenResEur]. Wearable measurements do not directly measure retinal irradiance. Wrist, chest and head measurements can correlate without permitting a universal conversion because posture and orientation differ [@Okudaira1983AmJPhysiol; @Jardim2011ChronobiolInt; @Aarts2017BuildEnviron; @Bhandari2021Sensors; @Wen2023BMJOpenOphthal; @Mohammadian2024IEEEInternetThingsJ]. Pilot placement and acceptability in the intended setting.
+
+![Light-logger form factors and wearing locations. Illustrations by Max Dobberkau, from the materials accompanying @Zauner2025OpenResEur. Reproduced with attribution under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).](images/wearing_locations.png){#fig-form-factors width=100% fig-alt="Four wearing positions are illustrated on paired figures: wrist, lanyard, chest pin and spectacle frames."}
+
+### Operation, calibration and documentation
+
+Test battery life, charging, storage and transfer under the planned sampling settings. Establish what happens when memory fills or power fails, including whether recording stops or earlier data are overwritten. Schedule charging and downloads without losing essential observation periods, and record associated non-wear. Assess companion software, operating-system support and recovery from errors. Confirm that raw measurements and timestamps can be exported without information loss; retain original exports and document conversions.
+
+Request documentation of sensor capabilities, calibration traceability, validation conditions, operating limits, failure modes, onboard processing, clock generation and drift, firmware, export formats and support arrangements. Distinguish calibration of each unit from specifications for an example device. Clarify recalibration intervals, costs and procedures. Retain documentation and software versions, and installation files where permitted. Inspectable tools such as LightLogR support reproducible processing [@Spitschan2022DigitHealth; @Zauner2025JOpenSourceSoftw].
+
+## Validating devices
+
+Verification tests whether the sensor meets its technical specifications; analytical validation tests whether processed outputs measure the intended quantity accurately against suitable references. Suitability for the intended use also requires that those outputs are meaningful for the study population and question. The V3 framework includes clinical validation when clinical relevance is at issue [@Spitschan2022DigitHealth]. Technical performance alone cannot establish that relevance, and conclusions apply to the conditions tested.
+
+Use documented, repeatable procedures to assess accuracy, precision, operating range and stability. Compare measurements against calibrated reference instruments or light sources across relevant spectra, levels and incidence angles. Include low-light conditions for nocturnal questions and bright conditions where saturation is possible. Record deviations and justify any corrections.
+
+Side-by-side measurements under an overcast sky can reveal inter-device differences [@Markvart2015Leukos], but agreement is not absolute calibration. Repeat measurements under stable conditions to assess within-device reliability and drift. Resolve substantial discrepancies before deployment, and ensure that recalibration or servicing is practical. Keep the reference conditions, uncertainty and device-specific results with the study records [@Spitschan2022DigitHealth].
+
+## Designing the protocol
+
+Align the question, hypotheses, exposure quantities and analysis plan before collection. A published one-week protocol provides a starting point [@Guidolin2025BMCPublicHealth]; duration and sampling must suit the intended population, outcome and temporal variation [@Hartmeyer2022LightResTechnol]. Specify primary outcomes, quality criteria and handling of incomplete records in pre-registration, distinguishing later exploration.
+
+Define the precision required for the primary estimates and use pilot data or relevant previous studies to inform participant numbers, recording duration and expected data loss. These choices should account for day-to-day variation rather than treating repeated observations as independent participants. Include relevant weekdays, weekends, work schedules and seasons; one day cannot represent seasonal exposure [@Hartmeyer2022LightResTechnol; @Daugaard2019AnnWorkExpoHealth; @Price2021AnnWorkExpoHealth; @Cole1995JBiolRhythms; @Graw2000JAffectDisord; @Thorne2009ChronobiolInt; @Ulaganathan2018ActaOphthalmol; @Dunster2022JPinealRes].
+
+Match sampling resolution and operating range to the exposure of interest. A device that cannot resolve low light cannot characterise nocturnal dynamics; coarse sampling may miss short exposures. Balance temporal coverage against battery, storage and participant burden. Collect contextual measures, such as sleep or mood diaries, when they serve the question [@Guidolin2025BMCPublicHealth].
+
+Pilot comfort, instructions and practical restrictions as well as measurement performance. Visibility or discomfort can change outdoor time, social activity or other routines, biasing an otherwise technically valid record [@French2010BrJHealthPsychol]. Ask participants afterwards whether measurement changed their behaviour.
+
+## Collecting data
+
+Use a versioned standard operating procedure for setup, briefing, troubleshooting and retrieval. Record logging interval, configuration flags, firmware and export software versions, clock setting, time zone and daylight-saving handling. Check clocks before deployment and after retrieval; preserve original timestamps alongside corrections.
+
+Demonstrate wearing, removal, storage and charging, including activities excluded by the device's durability or ingress-protection rating. Ask participants to demonstrate these steps, provide written instructions and explain status indicators and contact arrangements. Operational reminders about positioning, battery or recording may prevent loss. Exposure feedback or progress towards a light target can alter behaviour and should be hidden or justified in observational studies [@French2010BrJHealthPsychol]. Document usability and compliance with suitable questionnaires [@Balajadia2023DigitBiomarkers; @Stefani2024ClockSleep]. The field-study checklist (Supplementary file 1) summarises common challenges and mitigation steps.
+
+## Storing and documenting data
+
+### Files, provenance and time
+
+A README should explain file locations, naming conventions, contents, codebooks and protocol [@Zielinski2023ClocksSleep]. The [TIER protocol](https://www.projecttier.org/tier-protocol/protocol-4-0/) provides a fuller structure. Separate original and derived data, metadata, participant materials, research logs, scripts and outputs. Use version control for suitable non-identifying materials and archive releases persistently.
+
+Prefer documented, non-proprietary formats, such as CSV for rectangular data and JSON for hierarchical metadata. Record units, separators, decimal marks, encoding and missing-value codes. Check representative values and timestamps after import, including exports affected by software or firmware changes. Preserve originals; spreadsheet software can silently alter conventions. Record participant-reported problems and each correction's date, responsible person, affected records, original value and rationale. Apply reproducible transformations to copies.
+
+Use unambiguous [ISO 8601](https://www.iso.org/iso-8601-date-and-time-format.html) timestamps. Store absolute times in UTC and retain the relevant [IANA time zone](https://www.iana.org/time-zones) for local interpretation. A zone and a UTC offset are distinct: civil-time rules change with daylight saving and location. Preserve device clock settings and resolve duplicate, missing or ambiguous times before merging records. A zone name alone cannot disambiguate a repeated autumn clock time.
+
+### Auxiliary data
+
+Auxiliary data provides context for interpreting wearable recordings. A recent framework covers wear and non-wear, sleep, light-source context, participant behaviour, user experience and environmental light [@Zauner2026NPJTimingSleep]. Select measures for the research question and link them through documented timestamps and participant identifiers (@fig-auxiliary).
+
+![Wearable measurements and contextual information needed to interpret them. Adapted from @Zauner2026NPJTimingSleep, Figure 2, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Wording and layout simplified and redrawn in R.](images/generated/auxiliary-data.png){#fig-auxiliary width=100% fig-alt="Four boxes distinguish wearable measurements, auxiliary time series, device and dataset context, and study and participant context. Sleep and non-wear diaries are examples of auxiliary time series."}
+
+### Metadata and privacy
+
+The domain-specific metadata descriptor links study, participant, device and dataset information [@Spitschan2024BMCDigitHealth] (@fig-metadata). Global Light Commons (GLC) implements these principles through a versioned package profile, schemas, a builder, validation tools and a registry [@GLC2026Standard; @GLC2026Registry].
+
+GLC schema 3.0.2 connects these records with device datasheets. File groups describe modalities, locations, time zones, sampling, variables, units, data types and preprocessing, distinguishing primary from supporting files and raw from processed records [@GLC2026Standard]. The [Metadata Builder](https://builder.globallightcommons.org/) exports a descriptor and schemas. Add measurement files at their declared paths, validate the completed package, and review both errors and warnings [@GLC2026Validation].
+
+![Foundational metadata domains for wearable light logging. Adapted from @Spitschan2024BMCDigitHealth, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with simplified wording and layout redrawn in R. This conceptual overview describes the published descriptor; the current GLC schema is specified in the text.](images/generated/metadata-domains.png){#fig-metadata width=100% fig-alt="Study, participant, device and dataset metadata are linked by stable identifiers. A lower band calls for fields, units, provenance and schema version to be documented."}
+
+Apply the privacy requirements relevant to the study and jurisdiction. Review identifying content, consent, security and access arrangements for recordings, smartphone synchronisation and cloud storage. Keep identifiers and linkage keys in access-controlled storage. Do not assume that detailed exposure trajectories or contextual records are anonymous.
+
+## Maintaining devices
+
+After retrieval, inspect housing, sensors, attachments and charging ports; confirm data presence and operation. Log damage or failures and resolve them before redeployment. Clean devices and attachments using manufacturer-compatible procedures, avoiding damage to optical surfaces.
+
+Record firmware versions and test updates before wider deployment, especially when calibration or processing changes. Schedule reference checks before and after deployment cycles or prolonged storage. Document drift, affected dates and servicing. Apply retrospective corrections only when supported, preserving original data and the correction procedure [@Spitschan2022DigitHealth].

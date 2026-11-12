@@ -1,0 +1,4 @@
+Figure_1_civil_strip_data.csv: TRUE
+Figure_1_profile_data.csv: TRUE
+Figure_1_recommendation_periods.csv: TRUE
+Figure_1_solar_times.csv: TRUE

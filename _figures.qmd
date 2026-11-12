@@ -1,0 +1,294 @@
+---
+title: "Reproducible figures for the wearable optical radiation research guide"
+engine: knitr
+format: gfm
+execute:
+  echo: true
+  warning: true
+  message: false
+  freeze: false
+---
+
+This document produces the original overview, sensor-characteristic plots, and
+readable adaptations of the auxiliary-data and metadata diagrams. It is excluded
+from the website render. Run `quarto render _figures.qmd` from the repository root.
+All scientific calculations use R. The light-exposure example has its own producer,
+`_figures-exposure.qmd`; the published metrics panel is reproduced separately.
+
+## Setup and style
+
+The figures use Arial, a white background, dark text and a restrained blue, teal
+and amber palette. Numbers and labels carry the meaning independently of colour.
+PNG files are exported at 600 dpi, alongside vector PDF and SVG files.
+
+```{r}
+#| label: figure-setup
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(patchwork)
+library(grid)
+dir.create("images/generated", recursive = TRUE, showWarnings = FALSE)
+dir.create("data/figures/derived", recursive = TRUE, showWarnings = FALSE)
+ink <- "#183446"
+blue <- "#0073C2"
+teal <- "#087F8C"
+amber <- "#B97812"
+figure_theme <- theme_minimal(base_size = 11, base_family = "Arial") +
+  theme(text = element_text(colour = ink),
+        axis.text = element_text(colour = ink),
+        panel.grid.minor = element_blank(),
+        panel.grid.major = element_line(colour = "#E2E8ED", linewidth = 0.3),
+        plot.title = element_text(face = "bold", size = 12),
+        plot.margin = margin(8, 8, 8, 8),
+        legend.title = element_blank())
+save_figure <- function(plot, name, width, height) {
+  ggsave(file.path("images/generated", paste0(name, ".png")), plot,
+         width = width, height = height, dpi = 600,
+         device = ragg::agg_png, bg = "white")
+  ggsave(file.path("images/generated", paste0(name, ".pdf")), plot,
+         width = width, height = height, device = cairo_pdf,
+         family = "Arial", bg = "white")
+  ggsave(file.path("images/generated", paste0(name, ".svg")), plot,
+         width = width, height = height, device = svglite::svglite,
+         bg = "white")
+}
+```
+
+## Study workflow
+
+The overview follows the guide from the research question through reuse. Device
+validation feeds study planning; maintenance continues during collection.
+Documentation and quality control are shown as continuous activities rather than
+tasks postponed until the end.
+
+```{r}
+#| label: fig-workflow-producer
+#| fig-width: 7.1
+#| fig-height: 5.4
+#| fig-cap: "Study workflow, with documentation and quality control throughout."
+workflow <- tibble::tribble(
+  ~x, ~y, ~number, ~title, ~detail, ~colour,
+  1, 3.0, "1", "Frame the question", "Define outcomes, population\nand exposure quantities", blue,
+  1, 2.0, "2", "Select and validate", "Check spectrum, direction,\nrange and wearing position", blue,
+  1, 1.0, "3", "Design and pilot", "Plan sampling, auxiliary data,\nconsent and participant burden", blue,
+  2, 3.0, "4", "Collect and maintain", "Brief participants; check wear,\nclocks, calibration and drift", teal,
+  2, 1.5, "5", "Store and document", "Preserve raw files; link metadata,\ndiaries and anomaly records", teal,
+  3, 3.0, "6", "Prepare the data", "Align time; flag non-wear,\ngaps and quality limitations", amber,
+  3, 2.0, "7", "Analyse and interpret", "Choose valid metrics and\nmodels for the research question", amber,
+  3, 1.0, "8", "Report and share", "Report coverage and uncertainty;\nshare code and FAIR metadata", amber
+)
+workflow_plot <- ggplot(workflow) +
+  annotate("rect", xmin = c(0.51, 1.51, 2.51), xmax = c(1.49, 2.49, 3.49),
+           ymin = 0.52, ymax = 3.65, fill = c("#EDF5FC", "#ECF7F6", "#FFF7E8"),
+           colour = NA) +
+  annotate("text", x = 1:3, y = 3.87,
+           label = c("PLAN", "CAPTURE", "ANALYSE & SHARE"),
+           colour = c(blue, teal, amber), fontface = "bold", size = 4.2) +
+  geom_rect(aes(xmin = x - 0.44, xmax = x + 0.44, ymin = y - 0.36,
+                ymax = y + 0.38), fill = "white", colour = "#C9D5DE", linewidth = 0.45) +
+  geom_text(aes(x = x - 0.36, y = y + 0.22, label = number, colour = colour),
+            hjust = 0, fontface = "bold", size = 3.7) +
+  geom_text(aes(x = x - 0.24, y = y + 0.22, label = title),
+            hjust = 0, fontface = "bold", size = 3.25, colour = ink) +
+  geom_text(aes(x = x, y = y - 0.12, label = detail),
+            lineheight = 1.2, size = 3.05, colour = ink) +
+  annotate("segment", x = c(1, 1, 2, 3, 3), xend = c(1, 1, 2, 3, 3),
+           y = c(2.63, 1.63, 2.63, 2.63, 1.63),
+           yend = c(2.4, 1.4, 1.9, 2.4, 1.4),
+           arrow = arrow(length = unit(0.07, "inches")), colour = "#637A89", linewidth = 0.5) +
+  annotate("segment", x = c(1.32, 2.32), xend = c(1.68, 2.59),
+           y = 3.88, yend = 3.88, arrow = arrow(length = unit(0.07, "inches")),
+           colour = "#637A89", linewidth = 0.5) +
+  annotate("rect", xmin = 0.51, xmax = 3.49, ymin = -0.05, ymax = 0.33,
+           fill = ink, colour = NA) +
+  annotate("text", x = 2, y = 0.14,
+           label = "Quality control, provenance, privacy and metadata throughout",
+           colour = "white", size = 3.55, fontface = "bold") +
+  scale_colour_identity() + coord_cartesian(xlim = c(0.48, 3.52),
+                                           ylim = c(-0.12, 4.07), clip = "off") +
+  theme_void(base_family = "Arial") + theme(plot.margin = margin(8, 7, 8, 7))
+workflow_plot
+```
+
+```{r}
+#| label: workflow-export
+#| code-fold: true
+save_figure(workflow_plot, "workflow-overview", 7.1, 5.4)
+```
+
+## Spectral and directional characteristics
+
+The spectral panel uses `LightLogR::alphaopic.action.spectra`. The five α-opic
+functions follow CIE S 026/E:2018, for the standard 32-year-old observer. The
+photopic function is the CIE 2° standard observer. Values are used as supplied,
+with no fitted curves or interpolated extrapolations. Missing endpoint values
+remain missing: the cone functions start at 390 nm and the S-cone function ends
+at 615 nm in this data source.
+
+```{r}
+#| label: spectral-data
+spectra_wide <- LightLogR::alphaopic.action.spectra |>
+  filter(wavelength >= 380, wavelength <= 780)
+spectra <- spectra_wide |>
+  pivot_longer(-wavelength, names_to = "quantity", values_to = "sensitivity") |>
+  filter(!is.na(sensitivity)) |>
+  mutate(quantity = factor(quantity,
+    levels = c("s_cone_opic", "melanopic", "rhodopic", "m_cone_opic", "l_cone_opic", "photopic"),
+    labels = c("S-cone-opic", "Melanopic", "Rhodopic", "M-cone-opic", "L-cone-opic", "Photopic")))
+spectra |>
+  group_by(quantity) |>
+  summarise(first_nm = min(wavelength), last_nm = max(wavelength),
+            peak = max(sensitivity), .groups = "drop")
+```
+
+The ideal cosine response is a geometric reference, not a measured sensor
+response. Incidence is measured from the sensor normal; zero degrees denotes
+light arriving perpendicular to the detector plane.
+
+```{r}
+#| label: cosine-data
+directional <- tibble::tibble(angle = seq(-90, 90, by = 0.25)) |>
+  mutate(response = pmax(0, cos(angle * pi / 180)))
+directional |> filter(angle %in% c(-90, -60, 0, 60, 90))
+```
+
+```{r}
+#| label: fig-sensor-producer
+#| fig-width: 7.1
+#| fig-height: 3.8
+spectral_plot <- ggplot(spectra, aes(wavelength, sensitivity,
+                                  colour = quantity, linetype = quantity)) +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#7856A5", "#0073C2", "#666666", "#009E73", "#D55E00", "#183446")) +
+  scale_linetype_manual(values = c("solid", "solid", "dotted", "solid", "solid", "longdash")) +
+  scale_x_continuous(breaks = c(400, 500, 600, 700), limits = c(380, 780)) +
+  scale_y_continuous(limits = c(0, 1.03), breaks = c(0, 0.5, 1)) +
+  labs(x = "Wavelength (nm)", y = "Relative spectral sensitivity",
+       title = "A  Spectral weighting") + figure_theme +
+  guides(colour = guide_legend(ncol = 3), linetype = guide_legend(ncol = 3)) +
+  theme(legend.position = "bottom", legend.text = element_text(size = 9.3),
+        legend.key.width = unit(0.3, "inches"), legend.spacing.x = unit(0.03, "inches"))
+directional_plot <- ggplot(directional, aes(angle, response)) +
+  geom_line(colour = teal, linewidth = 0.9) +
+  scale_x_continuous(breaks = c(-90, -45, 0, 45, 90), limits = c(-90, 90)) +
+  scale_y_continuous(limits = c(0, 1.03), breaks = c(0, 0.5, 1)) +
+  labs(x = "Incidence angle (degrees)", y = "Relative response",
+       title = "B  Ideal cosine response") + figure_theme
+sensor_plot <- spectral_plot + directional_plot + plot_layout(widths = c(1.55, 1))
+sensor_plot
+```
+
+The functions describe different aspects of a detector's desired response. Actual
+devices must be characterised against these references, rather than assumed to
+follow them.
+
+```{r}
+#| label: sensor-export
+#| code-fold: true
+save_figure(sensor_plot, "sensor-characteristics", 7.1, 3.8)
+write.csv(spectra_wide, "data/figures/derived/spectral-weighting.csv", row.names = FALSE)
+write.csv(directional, "data/figures/derived/ideal-cosine-response.csv", row.names = FALSE)
+```
+
+## Auxiliary data
+
+This simplified adaptation preserves the distinction between device measurements,
+time-dependent auxiliary records, and contextual metadata in Zauner et al.
+(2026), *Auxiliary data, quality assurance and quality control for wearable light
+loggers and optical radiation dosimeters*, doi:10.1038/s44323-025-00067-9. The
+original is licensed CC BY 4.0. Wording and layout have been simplified.
+
+```{r}
+#| label: fig-auxiliary-producer
+#| fig-width: 7.1
+#| fig-height: 3.6
+auxiliary <- tibble::tribble(
+  ~x, ~y, ~title, ~detail, ~colour,
+  1, 2, "Wearable measurements", "Light and other sensor channels\nDevice event markers", blue,
+  2, 2, "Auxiliary time series", "Sleep and non-wear diaries\nExperience logs; ambient conditions", teal,
+  1, 1, "Device and dataset context", "Model, calibration and firmware\nSampling, placement and instructions", blue,
+  2, 1, "Study and participant context", "Protocol and study groups\nParticipant characteristics; outcomes", teal
+)
+auxiliary_plot <- ggplot(auxiliary) +
+  geom_rect(aes(xmin = x - 0.46, xmax = x + 0.46,
+                ymin = y - 0.36, ymax = y + 0.36, colour = colour),
+            fill = "white", linewidth = 0.65) +
+  geom_text(aes(x = x, y = y + 0.19, label = title, colour = colour),
+            fontface = "bold", size = 4.0) +
+  geom_text(aes(x = x, y = y - 0.10, label = detail),
+            colour = ink, size = 3.6, lineheight = 1.25) +
+  annotate("text", x = 1.5, y = 2.58, label = "TIME-DEPENDENT RECORDS",
+           colour = ink, fontface = "bold", size = 3.8) +
+  annotate("text", x = 1.5, y = 0.42, label = "CONTEXT FOR INTERPRETATION",
+           colour = ink, fontface = "bold", size = 3.8) +
+  annotate("segment", x = c(1, 2), xend = c(1, 2), y = 1.38, yend = 1.62,
+           arrow = arrow(ends = "both", length = unit(0.07, "inches")),
+           colour = "#637A89", linewidth = 0.55) +
+  scale_colour_identity() + coord_cartesian(xlim = c(0.49, 2.51), ylim = c(0.25, 2.75)) +
+  theme_void(base_family = "Arial") + theme(plot.margin = margin(4, 4, 4, 4))
+auxiliary_plot
+```
+
+```{r}
+#| label: auxiliary-export
+#| code-fold: true
+save_figure(auxiliary_plot, "auxiliary-data", 7.1, 3.6)
+```
+
+## Foundational metadata domains
+
+The four domains and selected examples below are adapted from Spitschan et al.
+(2024), *Metadata recommendations for light logging and dosimetry datasets*,
+doi:10.1186/s44247-024-00113-9, licensed CC BY 4.0. This is a conceptual summary
+of the published descriptor, not an exhaustive diagram of the later Global
+Light Commons schema. The guide describes the current schema separately.
+
+```{r}
+#| label: fig-metadata-producer
+#| fig-width: 7.1
+#| fig-height: 4.0
+metadata <- tibble::tribble(
+  ~x, ~y, ~title, ~detail,
+  1, 2, "Study", "Research question and protocol\nEthics, groups and contributors",
+  2, 2, "Participant", "Pseudonymous participant ID\nRelevant characteristics and units",
+  1, 1, "Device", "Model, serial number and calibration\nChannels and response characteristics",
+  2, 1, "Dataset", "Linked study, participant and device IDs\nPlacement, time zone, sampling and files"
+)
+metadata_plot <- ggplot(metadata) +
+  geom_rect(aes(xmin = x - 0.46, xmax = x + 0.46,
+                ymin = y - 0.34, ymax = y + 0.34),
+            fill = "#EDF5FC", colour = "#8CAEC3", linewidth = 0.65) +
+  geom_text(aes(x = x, y = y + 0.17, label = title),
+            colour = blue, fontface = "bold", size = 4.5) +
+  geom_text(aes(x = x, y = y - 0.10, label = detail),
+            colour = ink, size = 3.45, lineheight = 1.25) +
+  annotate("text", x = 1.5, y = 1.5, label = "Stable identifiers connect the records",
+           colour = ink, size = 3.7, fontface = "bold") +
+  annotate("rect", xmin = 0.54, xmax = 2.46, ymin = 0.12, ymax = 0.48,
+           fill = ink, colour = NA) +
+  annotate("text", x = 1.5, y = 0.30,
+           label = "Document fields, units, provenance and schema version",
+           colour = "white", size = 3.5) +
+  coord_cartesian(xlim = c(0.49, 2.51), ylim = c(0, 2.5)) +
+  theme_void(base_family = "Arial") + theme(plot.margin = margin(4, 4, 4, 4))
+metadata_plot
+```
+
+```{r}
+#| label: metadata-export
+#| code-fold: true
+save_figure(metadata_plot, "metadata-domains", 7.1, 4.0)
+```
+
+## Reproduction record
+
+```{r}
+#| label: reproducibility-record
+record <- c("Command: quarto render _figures.qmd",
+            "Source data: LightLogR::alphaopic.action.spectra",
+            "No participant data used in these figures.",
+            "", capture.output(sessionInfo()))
+writeLines(record, "data/figures/derived/figures-session-info.txt")
+sessionInfo()
+```

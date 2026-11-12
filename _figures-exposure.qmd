@@ -1,0 +1,264 @@
+---
+title: "Figure 1: personal exposure and daylight availability"
+engine: knitr
+format: gfm
+execute:
+  echo: true
+  message: false
+  warning: true
+  freeze: false
+---
+
+This reduced copy of the LightLogR `Day.Rmd` workflow produces only the final
+figure. It retains participant 205, 1 September 2023, the reference alignment,
+five-minute aggregation, diary-based recommendation periods, and symmetric-log
+axis of the original. The changes concern lettering, layout, and the added
+civil-photoperiod strip. Render with `quarto render _figures-exposure.qmd` from the repository root.
+This is the English production workflow from the BMC Medicine 2026 project,
+with relative file paths and export names adapted for this guide.
+The displayed threshold labels and caption distinguish sensor readings from
+eye-level adherence. The source data columns retain their original labels so
+that the exported data can be compared exactly with the approved source.
+
+The input files are copies of the example data distributed with LightLogR
+0.10.3, originating from the [Guidolin dataset](https://doi.org/10.5281/zenodo.16895188).
+The environmental logger measured unobstructed rooftop daylight in the same city
+and at the same time as the participant, as confirmed by the author.
+
+```{r}
+#| label: setup
+
+library(LightLogR)
+library(dplyr)
+library(lubridate)
+library(ggplot2)
+library(patchwork)
+
+input_dir <- "data/figures/exposure-input"
+data_dir <- "data/figures/derived/exposure"
+dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create("images/generated", recursive = TRUE, showWarnings = FALSE)
+timezone <- "Europe/Berlin"
+example_date <- as.Date("2023-09-01")
+day_start <- as_datetime("2023-09-01 00:00:00", tz = timezone)
+day_end <- as_datetime("2023-09-01 23:59:59", tz = timezone)
+input_files <- c(
+  "205_actlumus_Log_1020_20230904101707532.txt.zip",
+  "cyepiamb_CW35_Log_1431_20230904081953614.txt.zip",
+  "205_sleepdiary_all_20230904.csv"
+)
+stopifnot(all(file.exists(file.path(input_dir, input_files))))
+```
+
+Import the original measurements and sleep diary, then align the environmental
+reference and derive the recommendation periods exactly as in the vignette.
+
+```{r}
+#| label: prepare-data
+
+personal <- import$ActLumus(
+  filename = input_files[1], path = input_dir, auto.id = "^(\\d{3})",
+  tz = timezone, auto.plot = FALSE, silent = TRUE
+)
+environment <- import$ActLumus(
+  filename = input_files[2], path = input_dir, manual.id = "CW35",
+  tz = timezone, auto.plot = FALSE, silent = TRUE
+)
+sleep <- import_Statechanges(
+  filename = input_files[3], path = input_dir,
+  Datetime.format = "dmyHM", State.colnames = c("sleep", "offset"),
+  State.encoding = c("sleep", "wake"), Id.colname = record_id,
+  sep = ";", dec = ",", tz = timezone, silent = TRUE
+) |>
+  sc2interval()
+brown_intervals <- sleep |> sleep_int2Brown()
+personal <- personal |>
+  data2reference(Reference.data = environment, across.id = TRUE) |>
+  select(Id, Datetime, MEDI, Reference) |>
+  interval2state(
+    State.interval.dataset = brown_intervals, State.colname = State.Brown
+  ) |>
+  Brown2reference(Brown.rec.colname = Reference.Brown)
+one_day <- personal |> filter_Date(start = example_date, length = days(1))
+figure_data <- one_day |>
+  aggregate_Datetime(unit = "5 mins") |>
+  select(-Reference.Brown) |>
+  Brown2reference(Brown.rec.colname = Reference.Brown) |>
+  filter_Datetime(end = day_end) |>
+  ungroup() |>
+  mutate(
+    time_seconds = as.numeric(hms::as_hms(Datetime)),
+    recommendation_status = factor(
+      if_else(Reference.Brown.check, "Within recommendations", "Outside recommendations"),
+      levels = c("Within recommendations", "Outside recommendations")
+    )
+  )
+stopifnot(
+  n_distinct(figure_data$Id) == 1L,
+  all(as.Date(figure_data$Datetime, tz = timezone) == example_date),
+  !anyNA(figure_data[c("MEDI", "Reference", "Reference.Brown", "State.Brown")]),
+  max(figure_data$Reference, figure_data$MEDI) < 120000
+)
+```
+
+Civil dawn and dusk are calculated at the Tübingen coordinates used in
+LightLogR's [photoperiod vignette](https://tscnlab.github.io/LightLogR/articles/photoperiod.html),
+with a solar depression of 6°. The strip is astronomical context, independent
+of both the measured rooftop curve and the participant's sleep diary.
+
+```{r}
+#| label: civil-photoperiod
+
+coordinates <- c(48.521637, 9.057645)
+solar_times <- extract_photoperiod(one_day, coordinates = coordinates, solarDep = 6)
+stopifnot(nrow(solar_times) == 1L)
+dawn <- as.numeric(hms::as_hms(solar_times$dawn))
+dusk <- as.numeric(hms::as_hms(solar_times$dusk))
+solar_strip_data <- tibble::tibble(
+  xmin = c(0, dawn, dusk), xmax = c(dawn, dusk, 86400),
+  label = c("Civil night", "Civil photoperiod", "Civil night"),
+  fill = c("#003153", "#0073C2", "#003153"),
+  alpha = c(1, 0.25, 1),
+  text_colour = c("white", "#003153", "white")
+) |>
+  mutate(xmid = (xmin + xmax) / 2)
+day_interval <- interval(day_start, day_end, tzone = timezone)
+period_data <- brown_intervals |>
+  filter(int_overlaps(Interval, day_interval)) |>
+  mutate(
+    xmin = pmax(as.numeric(int_start(Interval) - day_start, units = "secs"), 0),
+    xmax = pmin(as.numeric(int_end(Interval) - day_start, units = "secs"), 86400),
+    xmid = (xmin + xmax) / 2,
+    label = case_when(
+      State.Brown == "night" ~ "Sleep",
+      State.Brown == "evening" ~ "Pre-bed",
+      TRUE ~ "Day"
+    )
+  ) |>
+  ungroup()
+```
+
+The graph retains the original blue ribbon between personal exposure and the
+rooftop reference, yellow personal-exposure area, and yellow/grey points for
+comparison with the Brown thresholds. The period labels come from the diary; the final short
+sleep interval is left unlabelled to avoid overlap, as in the original.
+
+```{r}
+#| label: build-figure
+
+daylight_blue <- "#0073C2"
+exposure_yellow <- "#EFC000"
+main_plot <- ggplot(figure_data, aes(x = time_seconds, y = MEDI)) +
+  geom_ribbon(
+    aes(ymin = MEDI, ymax = Reference), fill = daylight_blue,
+    colour = daylight_blue, alpha = 0.25, linewidth = 0.3, outline.type = "upper"
+  ) +
+  geom_ribbon(
+    aes(ymin = 0, ymax = MEDI), fill = exposure_yellow,
+    colour = exposure_yellow, alpha = 0.3, linewidth = 0.55, outline.type = "upper"
+  ) +
+  geom_point(aes(colour = recommendation_status), size = 0.85) +
+  geom_line(aes(y = Reference.Brown), colour = "grey40", linetype = 2, linewidth = 0.5) +
+  geom_label(
+    data = filter(period_data, xmax - xmin > 3600),
+    aes(x = xmid, y = 0.3, label = label), inherit.aes = FALSE,
+    colour = "grey40", text.colour = "grey30", fill = "white",
+    size = 4, label.padding = grid::unit(0.16, "lines"), linewidth = 0.5
+  ) +
+  scale_colour_manual(values = c(
+    "Within recommendations" = exposure_yellow,
+    "Outside recommendations" = "grey50"
+  )) +
+  scale_x_continuous(
+    breaks = seq(0, 86400, by = 10800),
+    labels = sprintf("%02d:00", seq(0, 24, by = 3)), expand = c(0, 0)
+  ) +
+  scale_y_continuous(
+    transform = symlog_trans(), breaks = c(0, 1, 10, 100, 250, 1000, 10000, 100000),
+    labels = c("0", "1", "10", "100", "250", "1,000", "10,000", "100,000")
+  ) +
+  coord_cartesian(xlim = c(0, 86400), ylim = c(0, 120000), expand = FALSE) +
+  labs(x = "Local time (HH:MM)", y = "Melanopic EDI (lx)") +
+  annotate("text", x = 1100, y = 67200, label = "Personal exposure", hjust = 0, size = 4.1) +
+  annotate("point", x = 1600, y = 28800, colour = exposure_yellow, size = 2) +
+  annotate("text", x = 3400, y = 28800, label = "Meets threshold", hjust = 0, size = 3.7) +
+  annotate("point", x = 1600, y = 11520, colour = "grey50", size = 2) +
+  annotate("text", x = 3400, y = 11520, label = "Outside threshold", hjust = 0, size = 3.7) +
+  annotate("text", x = 1100, y = 5000, label = "Daylight potential", hjust = 0, size = 4.1, colour = daylight_blue) +
+  annotate("segment", x = 1100, xend = 5200, y = 2200, yend = 2200, linetype = 2, colour = "grey40", linewidth = 0.5) +
+  annotate("text", x = 6400, y = 2200, label = "Brown et al. (2022)", hjust = 0, size = 3.7, colour = "grey30")
+```
+
+```{r}
+#| label: fig-daylight-exposure
+#| code-fold: true
+#| code-summary: "Figure styling and export"
+#| fig-width: 7.0866
+#| fig-height: 4.7244
+#| fig-dpi: 180
+#| fig-cap: "Personal light exposure and available daylight during one example day. The yellow profile shows melanopic equivalent daylight illuminance (MEDI) measured for one participant; blue shows simultaneous measurements of unobstructed daylight on a university rooftop in the same city. Points compare sensor readings with the time-dependent thresholds of Brown et al. (2022): yellow meets the threshold and grey is outside it. Dashed lines show thresholds for sleep, daytime and pre-bed periods. The logger was spectacle-mounted during wake and placed beside the bed during sleep; non-wear measurements are retained. Colours therefore do not establish adherence to eye-level exposure recommendations. The lower strip shows calculated civil photoperiod and civil night (solar elevation threshold −6°). Figure recreated from the Guidolin dataset (https://doi.org/10.5281/zenodo.16895188) following the LightLogR workflow (Zauner, Hartmeyer and Spitschan, 2025) and adapted from the BMC Medicine production workflow of Spitschan and Zauner (2026), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Abbreviations: lx, lux; MEDI, melanopic equivalent daylight illuminance."
+#| fig-alt: "One participant's melanopic equivalent daylight illuminance over an example day, compared with simultaneous rooftop measurements of available daylight in the same city. The blue daylight-potential curve is much higher than most personal daytime sensor readings. Sensor readings are mostly below the daytime threshold, exceed the evening threshold during part of the pre-bed period, and mostly fall below the sleep-period threshold. Yellow and grey points mark readings meeting or outside the thresholds; dashed lines show the time-dependent thresholds. Bedside placement during sleep and retained non-wear measurements limit interpretation as eye-level exposure. A narrow lower strip distinguishes calculated civil photoperiod in light blue from civil night in Prussian blue, with labels inside the bars."
+
+main_plot <- main_plot +
+  guides(colour = "none") +
+  theme_bw(base_size = 12, base_family = "Arial") +
+  theme(
+    axis.title = element_text(size = 12),
+    axis.text = element_text(size = 10.5, colour = "grey20"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(colour = "grey90", linewidth = 0.25),
+    plot.margin = margin(5, 36, 2, 5)
+  )
+solar_strip <- ggplot(solar_strip_data) +
+  geom_rect(aes(xmin = xmin, xmax = xmax, ymin = 0, ymax = 1,
+                fill = fill, alpha = alpha)) +
+  geom_text(aes(x = xmid, y = 0.5, label = label, colour = text_colour),
+            size = 3.6, family = "Arial") +
+  scale_fill_identity() +
+  scale_alpha_identity() +
+  scale_colour_identity() +
+  scale_x_continuous(limits = c(0, 86400), expand = c(0, 0)) +
+  scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
+  theme_void(base_family = "Arial") +
+  theme(plot.margin = margin(0, 36, 4, 5))
+figure_1 <- (main_plot / solar_strip) + plot_layout(heights = c(1, 0.07))
+figure_1
+
+ggsave("images/generated/light-exposure.png", figure_1, width = 180, height = 120, units = "mm",
+       dpi = 600, device = ragg::agg_png, bg = "white")
+ggsave("images/generated/light-exposure.pdf", figure_1, width = 180, height = 120, units = "mm",
+       device = cairo_pdf, family = "Arial", bg = "white")
+```
+
+```{r}
+#| label: export-figure-data
+#| code-fold: true
+#| code-summary: "Exact plot data and reproducibility record"
+
+write.csv(figure_data |> mutate(Datetime = format(Datetime, "%Y-%m-%d %H:%M:%S %z")),
+          file.path(data_dir, "Figure_1_profile_data.csv"), row.names = FALSE)
+write.csv(period_data |> select(State.Brown, xmin, xmax, xmid, label),
+          file.path(data_dir, "Figure_1_recommendation_periods.csv"), row.names = FALSE)
+write.csv(solar_strip_data, file.path(data_dir, "Figure_1_civil_strip_data.csv"), row.names = FALSE)
+write.csv(solar_times, file.path(data_dir, "Figure_1_solar_times.csv"), row.names = FALSE)
+reference_dir <- "data/figures/exposure-reference"
+reference_files <- list.files(reference_dir, pattern = "\\.csv$")
+stopifnot(length(reference_files) == 4L)
+comparison <- vapply(reference_files, function(filename) {
+  expected <- read.csv(file.path(reference_dir, filename), check.names = FALSE)
+  recreated <- read.csv(file.path(data_dir, filename), check.names = FALSE)
+  isTRUE(all.equal(expected, recreated, check.attributes = TRUE))
+}, logical(1))
+print(comparison)
+stopifnot(all(comparison))
+writeLines(paste(names(comparison), comparison, sep = ": "),
+           file.path(data_dir, "exposure-reference-check.txt"))
+writeLines(c(
+  "Source: LightLogR/vignettes/articles/Day.Rmd",
+  "Render: quarto render _figures-exposure.qmd",
+  "Quarto: 1.9.37",
+  "Coordinates: 48.521637 N, 9.057645 E; civil solar depression 6 degrees",
+  "Input MD5 checksums:", capture.output(tools::md5sum(file.path(input_dir, input_files))),
+  "", capture.output(sessionInfo())
+), file.path(data_dir, "exposure-session-info.txt"))
+```
