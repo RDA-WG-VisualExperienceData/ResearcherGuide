@@ -7,6 +7,18 @@ The new document supplies the active styles, layout and package settings.
 Old relationships, media, styles, numbering and notes are preserved/remapped.
 Acceptance and rejection are verified against text/table/image signatures.
 
+The default ``--alignment formatting`` preserves the original, formatting-
+sensitive comparison. ``--alignment content`` is intended for a baseline saved
+through Word: it ignores run splitting, empty link wrappers, font/layout changes,
+bookmarks and save-time metadata. It retains paragraph roles (including heading
+levels), list definitions, emphasis/subscripts/superscripts, table-cell structure,
+non-empty hyperlink destinations, fields, note content, image bytes/crops/alt text
+and mathematical structure. Simple HYPERLINK fields and ordinary hyperlinks are
+compared by the same displayed content and destination. The same canonical
+signature validates projections in content mode. Body font/layout-only changes
+are not shown, and reject-all restores the baseline's canonical content rather
+than its original formatting/XML. Existing section revision handling is retained.
+
 Requires lxml. Example:
   python scripts/track_changes.py baseline.docx clean.docx redline.docx \
     --author JZ/Codex --keep-projections --report report.json
@@ -21,6 +33,7 @@ import hashlib
 import itertools
 import json
 import posixpath
+import re
 from pathlib import Path
 import zipfile
 
@@ -32,6 +45,8 @@ P = "http://schemas.openxmlformats.org/package/2006/relationships"
 CT = "http://schemas.openxmlformats.org/package/2006/content-types"
 WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
 M = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+V = "urn:schemas-microsoft-com:vml"
 NS = {"w": W, "r": R, "m": M}
 MAIN = "word/document.xml"
 REL = "word/_rels/document.xml.rels"
@@ -202,11 +217,246 @@ def normalized_block(parts, node):
     return hashlib.sha256(repr(tree_key(cloned)).encode()).hexdigest()
 
 
+class ContentCanonicalizer:
+    """Stable content keys for Word/Quarto comparisons, without editing inputs."""
+
+    def __init__(self, parts):
+        self.parts = parts
+        styles = xml(parts["word/styles.xml"]) if "word/styles.xml" in parts else E.Element(q("styles"))
+        self.styles = {n.get(q("styleId")): n for n in styles.findall(q("style"))}
+        self.default_style = next((n.get(q("styleId")) for n in self.styles.values()
+                                   if n.get(q("type")) == "paragraph" and n.get(q("default")) == "1"), None)
+        self.numbering = xml(parts["word/numbering.xml"]) if "word/numbering.xml" in parts else E.Element(q("numbering"))
+
+    @staticmethod
+    def on(node):
+        return node is not None and node.get(q("val"), "true").lower() not in {"0", "false", "off"}
+
+    def style_chain(self, style_id):
+        chain, seen = [], set()
+        while style_id in self.styles and style_id not in seen:
+            seen.add(style_id); node = self.styles[style_id]; chain.append(node)
+            parent = node.find(q("basedOn"))
+            style_id = parent.get(q("val")) if parent is not None else None
+        return list(reversed(chain))
+
+    def emphasis(self, properties, inherited=(), seen_styles=frozenset()):
+        values = dict(inherited)
+        if properties is None: return tuple(sorted(values.items()))
+        style = properties.find(q("rStyle"))
+        if style is not None and style.get(q("val")) not in seen_styles:
+            style_id = style.get(q("val"))
+            for node in self.style_chain(style_id):
+                values = dict(self.emphasis(node.find(q("rPr")), tuple(values.items()), seen_styles | {style_id}))
+        for name in ("b", "i", "strike", "dstrike", "smallCaps", "caps"):
+            child = properties.find(q(name))
+            if child is not None:
+                if self.on(child): values[name] = True
+                else: values.pop(name, None)
+        vert = properties.find(q("vertAlign"))
+        if vert is not None:
+            value = vert.get(q("val"), "baseline")
+            if value == "baseline": values.pop("vertAlign", None)
+            else: values["vertAlign"] = value
+        return tuple(sorted(values.items()))
+
+    def paragraph_context(self, node):
+        direct = node.find(q("pPr")); style = direct.find(q("pStyle")) if direct is not None else None
+        style_id = style.get(q("val")) if style is not None else self.default_style
+        chain = self.style_chain(style_id)
+        props = [s.find(q("pPr")) for s in chain] + [direct]
+        role, emphasis, numbering, outline_level = "body", (), None, 9
+        for style_node in chain:
+            name = style_node.find(q("name"))
+            label = (name.get(q("val"), "") if name is not None else "").lower().replace(" ", "")
+            if label in {"title", "subtitle", "caption", "bibliography", "sourcecode", "verbatim", "blocktext"}:
+                role = label
+            emphasis = self.emphasis(style_node.find(q("rPr")), emphasis)
+        for prop in props:
+            if prop is None: continue
+            outline = prop.find(q("outlineLvl"))
+            if outline is not None: outline_level = int(outline.get(q("val"), "9"))
+            num = prop.find(q("numPr"))
+            if num is not None: numbering = self.list_key(num)
+        if outline_level < 9: role = ("heading", outline_level + 1)
+        return role, numbering, emphasis
+
+    def list_key(self, properties):
+        ident = properties.find(q("numId")); level = properties.find(q("ilvl"))
+        if ident is None or ident.get(q("val")) == "0": return None
+        ilvl = level.get(q("val"), "0") if level is not None else "0"
+        num = next((x for x in self.numbering.findall(q("num")) if x.get(q("numId")) == ident.get(q("val"))), None)
+        if num is None: return ("unresolved-list", ilvl, ident.get(q("val")))
+        abstract_id = num.find(q("abstractNumId"))
+        abstract = next((x for x in self.numbering.findall(q("abstractNum"))
+                         if abstract_id is not None and x.get(q("abstractNumId")) == abstract_id.get(q("val"))), None)
+        lvl = next((x for x in abstract.findall(q("lvl")) if x.get(q("ilvl")) == ilvl), None) if abstract is not None else None
+        override = next((x for x in num.findall(q("lvlOverride")) if x.get(q("ilvl")) == ilvl), None)
+        if override is not None and override.find(q("lvl")) is not None: lvl = override.find(q("lvl"))
+        fields = tuple((name, (lvl.find(q(name)).get(q("val")) if lvl is not None and lvl.find(q(name)) is not None else None))
+                       for name in ("numFmt", "lvlText", "start"))
+        restart = override.find(q("startOverride")) if override is not None else None
+        return ("list", ilvl, fields, restart.get(q("val")) if restart is not None else None)
+
+    @staticmethod
+    def merge(tokens):
+        result = []
+        for token in tokens:
+            if token[0] == "text" and token[1] == "": continue
+            if result and token[0] == result[-1][0] == "text" and token[2] == result[-1][2]:
+                result[-1] = ("text", result[-1][1] + token[1], token[2])
+            elif result and token[0] == result[-1][0] == "instruction":
+                result[-1] = ("instruction", result[-1][1] + token[1])
+            elif result and token[0] == result[-1][0] == "hyperlink" and token[1] == result[-1][1]:
+                result[-1] = ("hyperlink", token[1], ContentCanonicalizer.merge(result[-1][2] + token[2]))
+            else: result.append(token)
+        return tuple(result)
+
+    @staticmethod
+    def hyperlink_destination(instruction):
+        """Recognise simple hyperlink fields without dropping unknown switches."""
+        external = re.fullmatch(r'\s*HYPERLINK\s+(?:"([^"]+)"|(?!\\)(\S+))\s*(?:\\h\s*)?', instruction, re.IGNORECASE)
+        if external:
+            return ("external", R + "/hyperlink", external.group(1) or external.group(2))
+        internal = re.fullmatch(r'\s*HYPERLINK\s+\\l\s+"([^"]+)"\s*', instruction, re.IGNORECASE)
+        if internal: return ("anchor", internal.group(1).removeprefix("baseline_"))
+        return None
+
+    @staticmethod
+    def canonical_fields(tokens):
+        """Normalise simple HYPERLINK fields to the equivalent link tokens.
+
+        Word can leave these behind after a link edit. Other empty fields are
+        retained because their instructions may generate displayed content.
+        Complex or nested fields retain their complete instruction structure.
+        """
+        result, i = [], 0
+        while i < len(tokens):
+            if (i + 3 < len(tokens) and tokens[i] == ("field-marker", "begin")
+                    and tokens[i + 1][0] == "instruction"
+                    and re.match(r"^\s*HYPERLINK\s", tokens[i + 1][1], re.IGNORECASE)
+                    and tokens[i + 2] == ("field-marker", "separate")):
+                end = i + 3
+                while end < len(tokens) and tokens[end][0] != "field-marker": end += 1
+                if end < len(tokens) and tokens[end] == ("field-marker", "end"):
+                    content = tokens[i + 3:end]
+                    dest = ContentCanonicalizer.hyperlink_destination(tokens[i + 1][1])
+                    if not content or dest:
+                        if content: result.append(("hyperlink", dest, ContentCanonicalizer.merge(content)))
+                        i = end + 1
+                        continue
+            result.append(tokens[i]); i += 1
+        return ContentCanonicalizer.merge(result)
+
+    def math_key(self, node):
+        if node.tag == q("rPr"):
+            emphasis = self.emphasis(node)
+            return ("math-emphasis", emphasis) if emphasis else None
+        attrs = tuple(sorted((key, value) for key, value in node.attrib.items()
+                             if not E.QName(key).localname.startswith("rsid")
+                             and E.QName(key).localname not in {"paraId", "textId"}))
+        children = tuple(key for child in node if (key := self.math_key(child)) is not None)
+        if node.tag in {f"{{{M}}}rPr", f"{{{M}}}ctrlPr"} and not attrs and not children: return None
+        text = node.text or ""
+        if len(node) and not text.strip(): text = ""
+        return (node.tag, attrs, text, children)
+
+    def image_key(self, node, part):
+        values = []
+        for child in node.iter():
+            if child.tag in {f"{{{A}}}blip", f"{{{V}}}imagedata"}:
+                values.extend(relationship_value(self.parts, part, value) for key, value in child.attrib.items()
+                              if key.startswith("{" + R + "}"))
+        if not values:
+            # Unknown drawing objects must not disappear from a content key.
+            return ("drawing", self.math_key(node))
+        crop = tuple(tuple(sorted(c.attrib.items())) for c in node.iter(f"{{{A}}}srcRect"))
+        alt = tuple((c.get("descr", ""), c.get("title", "")) for c in node.iter(f"{{{WP}}}docPr"))
+        return ("image", tuple(values), crop, alt)
+
+    def nodes(self, nodes, part=MAIN, emphasis=()):
+        tokens = []
+        for node in nodes:
+            tag, local = node.tag, E.QName(node).localname
+            if tag in {q("pPr"), q("rPr"), q("tblPr"), q("trPr"), q("tcPr"), q("tblGrid"), q("sectPr"),
+                       q("bookmarkStart"), q("bookmarkEnd"), q("commentRangeStart"), q("commentRangeEnd"),
+                       q("commentReference"), q("proofErr"), q("lastRenderedPageBreak")}:
+                continue
+            if tag in {q("t"), q("delText")}:
+                tokens.append(("text", node.text or "", emphasis))
+            elif tag in {q("instrText"), q("delInstrText")}:
+                tokens.append(("instruction", node.text or ""))
+            elif tag == q("r"):
+                tokens.extend(self.nodes(node, part, self.emphasis(node.find(q("rPr")), emphasis)))
+            elif tag == q("hyperlink"):
+                content = self.nodes(node, part, emphasis)
+                if content:
+                    rid = node.get(f"{{{R}}}id"); anchor = node.get(q("anchor"))
+                    dest = relationship_value(self.parts, part, rid) if rid else ("anchor", (anchor or "").removeprefix("baseline_"))
+                    tokens.append(("hyperlink", dest, content))
+            elif tag == q("fldSimple"):
+                instruction = node.get(q("instr"), "").strip()
+                content = self.nodes(node, part, emphasis)
+                dest = self.hyperlink_destination(instruction)
+                if content and dest:
+                    tokens.append(("hyperlink", dest, content))
+                elif content or not re.match(r"^HYPERLINK\s", instruction, re.IGNORECASE):
+                    tokens.append(("field", instruction, content))
+            elif tag == q("fldChar"):
+                tokens.append(("field-marker", node.get(q("fldCharType"))))
+            elif tag in {q("tab"), q("br"), q("cr")}:
+                if node.get(q("type"), "textWrapping") == "textWrapping": tokens.append((local,))
+            elif tag == q("noBreakHyphen"): tokens.append(("text", "\u2011", emphasis))
+            elif tag == q("softHyphen"): continue
+            elif tag == q("sym"): tokens.append(("symbol", node.get(q("font")), node.get(q("char"))))
+            elif tag in {q("drawing"), q("pict")}:
+                tokens.append(self.image_key(node, part))
+            elif tag in {f"{{{M}}}oMath", f"{{{M}}}oMathPara"}:
+                tokens.append(("math", self.math_key(node)))
+            elif tag in {q("footnoteReference"), q("endnoteReference")}:
+                note_part = related_part(self.parts, "footnotes" if local.startswith("foot") else "endnotes")
+                note = next((n for n in xml(self.parts[note_part]) if n.get(q("id")) == node.get(q("id"))), None) if note_part else None
+                tokens.append((local, self.nodes(note, note_part) if note is not None else "missing"))
+            elif tag == q("p"):
+                role, numbering, inherited = self.paragraph_context(node)
+                tokens.append(("p", role, numbering, self.nodes(node, part, inherited)))
+            elif tag == q("tbl"):
+                tokens.append(("table", self.nodes(node, part)))
+            elif tag == q("tr"):
+                prop = node.find(q("trPr")); header = prop.find(q("tblHeader")) if prop is not None else None
+                tokens.append(("row", self.on(header), self.nodes(node, part)))
+            elif tag == q("tc"):
+                prop = node.find(q("tcPr")); cell = []
+                for key in ("gridSpan", "vMerge", "hMerge"):
+                    value = prop.find(q(key)) if prop is not None else None
+                    cell.append((key, value.get(q("val"), "continue") if value is not None else ("1" if key == "gridSpan" else None)))
+                tokens.append(("cell", tuple(cell), self.nodes(node, part)))
+            else:
+                # Neutral save-time wrappers and revision wrappers flatten.
+                # Other relationship-bearing objects retain their payload identity.
+                relationships = tuple((E.QName(k).localname, relationship_value(self.parts, part, v))
+                                      for k, v in node.attrib.items() if k.startswith("{" + R + "}"))
+                content = self.nodes(node, part, emphasis)
+                if relationships: tokens.append((local, relationships, content))
+                else: tokens.extend(content)
+        return self.canonical_fields(self.merge(tokens))
+
+    def signature(self, node=None):
+        if node is None: node = xml(self.parts[MAIN]).find(q("body"))
+        return self.nodes([node])
+
+
+def canonical_content_signature(parts):
+    return ContentCanonicalizer(parts).signature()
+
+
 class Redline:
-    def __init__(self, baseline, clean, author, date):
+    def __init__(self, baseline, clean, author, date, alignment="formatting"):
         self.old, self.new = package(baseline), package(clean)
         self.out = dict(self.new)
         self.author, self.date, self.rev_id = author, date, 0
+        if alignment not in {"formatting", "content"}: raise ValueError("Unknown alignment mode: " + alignment)
+        self.alignment = alignment
         self.style_map, self.num_map, self.note_maps = {}, {}, {}
         self.rel_map = {}
         self.stats = {"unchanged_blocks": 0, "deleted_blocks": 0, "inserted_blocks": 0}
@@ -444,9 +694,14 @@ class Redline:
         normalize_body_bookmarks(newbody)
         oldblocks=[n for n in oldbody if n.tag != q("sectPr")]
         newblocks=[n for n in newbody if n.tag != q("sectPr")]
-        matcher=difflib.SequenceMatcher(None,
-            [normalized_block(self.old,n) for n in oldblocks],
-            [normalized_block(self.new,n) for n in newblocks],autojunk=False)
+        if self.alignment == "content":
+            old_canonical, new_canonical = ContentCanonicalizer(self.old), ContentCanonicalizer(self.new)
+            old_keys = [old_canonical.signature(n) for n in oldblocks]
+            new_keys = [new_canonical.signature(n) for n in newblocks]
+        else:
+            old_keys = [normalized_block(self.old,n) for n in oldblocks]
+            new_keys = [normalized_block(self.new,n) for n in newblocks]
+        matcher=difflib.SequenceMatcher(None, old_keys, new_keys,autojunk=False)
         result=[]
         for tag,a,b,c,d in matcher.get_opcodes():
             if tag=="equal":
@@ -572,17 +827,20 @@ def main():
     parser.add_argument("--date",default=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"))
     parser.add_argument("--keep-projections",action="store_true")
     parser.add_argument("--report",type=Path)
+    parser.add_argument("--alignment", choices=("formatting", "content"), default="formatting",
+                        help="formatting (default) tracks formatting changes; content ignores Word save-time/font/layout noise while retaining content and structural roles")
     args=parser.parse_args()
-    job=Redline(args.baseline,args.clean,args.author,args.date)
+    job=Redline(args.baseline,args.clean,args.author,args.date,args.alignment)
     parts=job.build(); accepted=project(parts,True); rejected=project(parts,False)
-    checks={"accept_all_matches_clean_content":content_signature(accepted)==content_signature(job.new),
-            "reject_all_matches_baseline_content":content_signature(rejected)==content_signature(job.old),
+    verification_signature = canonical_content_signature if args.alignment == "content" else content_signature
+    checks={"accept_all_matches_clean_content":verification_signature(accepted)==verification_signature(job.new),
+            "reject_all_matches_baseline_content":verification_signature(rejected)==verification_signature(job.old),
             "all_internal_relationship_targets_exist":not missing_relationships(parts)}
     checks.update(structure_checks(parts))
     report={"baseline":str(args.baseline),"clean":str(args.clean),"redline":str(args.output),
             "baseline_sha256":hashlib.sha256(args.baseline.read_bytes()).hexdigest(),
             "clean_sha256":hashlib.sha256(args.clean.read_bytes()).hexdigest(),
-            "author":args.author,"revision_date":args.date,"checks":checks,
+            "author":args.author,"revision_date":args.date,"alignment":args.alignment,"checks":checks,
             "counts":dict(job.stats,revision_markers=job.rev_id),
             "comparison_scope":"Ordered body text, native Office Math trees, fields, hyperlinks, paragraph/table-cell structure, referenced note content and image binary hashes.",
             "limitations":["Changed paragraphs and tables are replaced as whole blocks; this is not a word-level redline.",
@@ -590,6 +848,9 @@ def main():
               "Acceptance/rejection is checked by a separate XML projection, not by an interactive Microsoft Word session.",
               "Header/footer and section revisions preserve source parts, but visual pagination and fields must be checked in Word."]}
     report["limitations"].append("Bookmarks are retained as self-contained hyperlink anchors at their original starts; bookmark-dependent REF/PAGEREF/NOTEREF fields are explicitly unsupported.")
+    if args.alignment == "content":
+        report["comparison_scope"] = "Canonical ordered content: text/emphasis, paragraph roles and heading levels, list definitions, table cells, non-empty hyperlink destinations, fields, note content, image bytes/crops/alt text, and mathematical structure."
+        report["limitations"].append("Content alignment ignores formatting-only and Word save-time changes, including run splitting, fonts/layout, empty hyperlinks and math font properties. Reject-all is compared to canonical baseline content, not identical baseline XML or formatting.")
     if args.report:
         args.report.parent.mkdir(parents=True,exist_ok=True)
         args.report.write_text(json.dumps(report,indent=2)+"\n")

@@ -1,0 +1,235 @@
+---
+title: "Exploratory views of the LightLogR participant example"
+engine: knitr
+format: gfm
+execute:
+  echo: true
+  warning: true
+  message: false
+  freeze: false
+---
+
+This notebook produces the four-panel exploratory figure used in the guide.
+It is excluded from the website render. All data transformations and checks
+use R. The input is the unchanged `Participant` series bundled in
+`LightLogR::sample.data.environment`, version 0.10.3 in the project lockfile.
+The environmental reference series is not part of this figure. No participant
+observations are removed, imputed or replaced. Zero values are retained.
+
+## Input and recorded-time coverage
+
+The example contains six complete days sampled every ten seconds. The code
+checks those properties instead of assuming that an arbitrary recording has
+equal observation weights. Equal sampling means that percentages of these
+observations also describe percentages of recorded time. The figures are
+descriptive examples from one recording, not population estimates.
+
+```{r}
+#| label: exploratory-input
+library(ggplot2)
+library(dplyr)
+library(lubridate)
+library(patchwork)
+
+example_input <- LightLogR::sample.data.environment
+participant <- example_input |>
+  filter(Id == "Participant") |>
+  ungroup()
+stopifnot(nrow(participant) > 1L, !anyNA(participant),
+          all(participant$MEDI >= 0))
+epoch_seconds <- as.numeric(diff(participant$Datetime), units = "secs")
+stopifnot(all(epoch_seconds == 10))
+participant <- participant |>
+  mutate(date = as_date(Datetime),
+         clock_hour = hour(Datetime) + minute(Datetime) / 60 + second(Datetime) / 3600)
+input_summary <- participant |>
+  summarise(observations = n(), days = n_distinct(date),
+            zero_values = sum(MEDI == 0), minimum = min(MEDI),
+            maximum = max(MEDI), .groups = "drop")
+input_summary
+```
+
+## Visual summaries
+
+The continuous time series uses every ten-second observation. For the heatmap,
+each tile is the arithmetic mean of all observations in a local fifteen-minute
+interval, including zeros. Intervals are left-closed and right-open and start
+on local quarter hours. Each tile contains 90 observations in this example.
+These means are used only to make the heatmap readable.
+
+```{r}
+#| label: exploratory-heatmap-data
+quarter_hours <- participant |>
+  mutate(interval_start = floor_date(Datetime, unit = "15 minutes")) |>
+  group_by(date, interval_start) |>
+  summarise(melanopic_edi = mean(MEDI), observations = n(), .groups = "drop") |>
+  mutate(clock_hour = hour(interval_start) + minute(interval_start) / 60 + 0.125,
+         day_label = factor(format(date, "%d %b"),
+                            levels = rev(unique(format(date, "%d %b")))))
+stopifnot(all(quarter_hours$observations == 90L),
+          sum(quarter_hours$observations) == nrow(participant))
+head(quarter_hours)
+```
+
+The histogram uses the original ten-second values, equally wide 2,500-lx bins
+on a linear exposure axis, and all participant observations as its percentage
+denominator. Bins are left-closed and right-open, except that the final bin
+includes its upper endpoint. The first bin includes zero. No axis truncation
+or transformed exposure axis is used for this panel, so the long right tail
+and concentration at low values remain visible.
+
+```{r}
+#| label: exploratory-histogram-data
+histogram_breaks <- seq(0, ceiling(max(participant$MEDI) / 2500) * 2500, by = 2500)
+histogram_counts <- hist(participant$MEDI, breaks = histogram_breaks,
+                         right = FALSE, include.lowest = TRUE, plot = FALSE)
+histogram_data <- data.frame(
+  lower = head(histogram_counts$breaks, -1),
+  upper = tail(histogram_counts$breaks, -1),
+  midpoint = histogram_counts$mids,
+  count = histogram_counts$counts,
+  percent = 100 * histogram_counts$counts / nrow(participant)
+)
+stopifnot(sum(histogram_data$count) == nrow(participant),
+          abs(sum(histogram_data$percent) - 100) < 1e-10)
+head(histogram_data)
+```
+
+Daily profiles first take the arithmetic mean within each local clock hour.
+Each mean uses 360 ten-second values, including zeros. Thin lines show the
+six separate days. The bold line is the median of the six daily hourly means
+at each clock hour; it is a descriptive summary, not a fitted model.
+Hourly means are drawn at the midpoint of their intervals.
+
+```{r}
+#| label: exploratory-profile-data
+hourly_profiles <- participant |>
+  mutate(interval_start = floor_date(Datetime, unit = "hour")) |>
+  group_by(date, interval_start) |>
+  summarise(melanopic_edi = mean(MEDI), observations = n(), .groups = "drop") |>
+  mutate(clock_hour = hour(interval_start) + 0.5)
+profile_median <- hourly_profiles |>
+  group_by(clock_hour) |>
+  summarise(melanopic_edi = median(melanopic_edi), days = n(), .groups = "drop")
+stopifnot(all(hourly_profiles$observations == 360L),
+          sum(hourly_profiles$observations) == nrow(participant),
+          all(profile_median$days == 6L))
+head(hourly_profiles)
+```
+
+## Figure
+
+Panels A and D use LightLogR's symlog transformation with its default
+base 10, threshold 1 and scale 1. The heatmap uses the same transformation
+for colour. All corresponding labels remain in melanopic EDI lux and zero
+is retained. Panel C is linear on both axes. The style matches the guide's
+Arial font, white background, dark text, and blue/teal/amber palette.
+
+```{r}
+#| label: fig-exploratory-producer
+#| fig-width: 7.1
+#| fig-height: 5.8
+#| fig-cap: "Four complementary exploratory views of the unchanged LightLogR participant example."
+ink <- "#183446"
+blue <- "#0073C2"
+teal <- "#087F8C"
+amber <- "#B97812"
+figure_theme <- theme_minimal(base_size = 10.5, base_family = "Arial") +
+  theme(text = element_text(colour = ink),
+        axis.text = element_text(colour = ink),
+        panel.grid.minor = element_blank(),
+        panel.grid.major = element_line(colour = "#E2E8ED", linewidth = 0.25),
+        plot.title = element_text(face = "bold", size = 11.5),
+        plot.subtitle = element_text(size = 9, margin = margin(b = 6)),
+        plot.margin = margin(8, 8, 8, 8),
+        legend.title = element_text(size = 9),
+        legend.text = element_text(size = 8.5))
+exposure_breaks <- c(0, 1, 100, 10000, 100000)
+exposure_labels <- scales::label_number(big.mark = " ")
+symlog <- LightLogR::symlog_trans()
+
+timeline <- ggplot(participant, aes(Datetime, MEDI)) +
+  geom_line(colour = blue, linewidth = 0.22) +
+  scale_x_datetime(date_breaks = "2 days", date_labels = "%d %b",
+                   timezone = tz(participant$Datetime), expand = expansion(mult = 0.01)) +
+  scale_y_continuous(transform = symlog, breaks = exposure_breaks,
+                     labels = exposure_labels) +
+  labs(title = "A  Continuous time series", subtitle = "Original 10-second observations",
+       x = "Local date (2023)", y = "Melanopic EDI (lx)") + figure_theme
+
+heatmap <- ggplot(quarter_hours, aes(clock_hour, day_label, fill = melanopic_edi)) +
+  geom_tile(width = 0.25, height = 0.88) +
+  scale_x_continuous(breaks = c(0, 6, 12, 18, 24), limits = c(0, 24),
+                     expand = c(0, 0)) +
+  scale_fill_gradientn(colours = c("#F2F6F8", "#8ABFCB", teal, ink),
+                       transform = symlog, breaks = c(0, 10, 1000, 100000),
+                       labels = exposure_labels,
+                       guide = guide_colourbar(direction = "horizontal",
+                                               title.position = "top",
+                                               barwidth = grid::unit(4.8, "cm"),
+                                               barheight = grid::unit(0.25, "cm"))) +
+  labs(title = "B  Day/time heatmap", subtitle = "Mean in each 15-minute interval",
+       x = "Local clock hour", y = NULL, fill = "Melanopic EDI (lx)") +
+  figure_theme + theme(panel.grid = element_blank(), legend.position = "bottom")
+
+distribution <- ggplot(histogram_data, aes(midpoint, percent)) +
+  geom_col(width = 2500, fill = amber, colour = "white", linewidth = 0.08) +
+  scale_x_continuous(breaks = c(0, 25000, 50000, 75000, 100000),
+                     labels = scales::label_number(scale_cut = scales::cut_short_scale()),
+                     expand = expansion(mult = c(0, 0.02))) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.07))) +
+  labs(title = "C  Exposure distribution", subtitle = "Linear exposure axis; 2,500-lx bins",
+       x = "Melanopic EDI (lx)", y = "Observations (%)") + figure_theme
+
+profiles <- ggplot(hourly_profiles, aes(clock_hour, melanopic_edi)) +
+  geom_line(aes(group = date), colour = teal, alpha = 0.35, linewidth = 0.5) +
+  geom_line(data = profile_median, colour = blue, linewidth = 1) +
+  scale_x_continuous(breaks = c(0, 6, 12, 18, 24), limits = c(0, 24),
+                     expand = c(0, 0)) +
+  scale_y_continuous(transform = symlog, breaks = exposure_breaks,
+                     labels = exposure_labels) +
+  labs(title = "D  Daily profiles", subtitle = "Hourly means and across-day median",
+       x = "Local clock hour", y = "Melanopic EDI (lx)") + figure_theme
+
+exploratory_figure <- (timeline | heatmap) / (distribution | profiles) +
+  plot_layout(heights = c(1.12, 1))
+exploratory_figure
+```
+
+## Export and verification record
+
+```{r}
+#| label: exploratory-export
+#| code-fold: true
+dir.create("images/generated", recursive = TRUE, showWarnings = FALSE)
+audit_dir <- "manuscript/review-round-2/analysis"
+dir.create(audit_dir, recursive = TRUE, showWarnings = FALSE)
+figure_path <- "images/generated/exploratory-visualisations"
+ggsave(paste0(figure_path, ".png"), exploratory_figure, width = 7.1, height = 5.8,
+       dpi = 600, device = ragg::agg_png, bg = "white")
+ggsave(paste0(figure_path, ".pdf"), exploratory_figure, width = 7.1, height = 5.8,
+       device = cairo_pdf, family = "Arial", bg = "white")
+ggsave(paste0(figure_path, ".svg"), exploratory_figure, width = 7.1, height = 5.8,
+       device = svglite::svglite, bg = "white")
+write.csv(quarter_hours, file.path(audit_dir, "heatmap-15-minute-means.csv"), row.names = FALSE)
+write.csv(histogram_data, file.path(audit_dir, "histogram-2500-lx-bins.csv"), row.names = FALSE)
+write.csv(hourly_profiles, file.path(audit_dir, "daily-hourly-means.csv"), row.names = FALSE)
+write.csv(profile_median, file.path(audit_dir, "hourly-median-across-days.csv"), row.names = FALSE)
+writeLines(capture.output({
+  cat("Input: LightLogR::sample.data.environment, Participant series\n")
+  cat("Reproduction command: RENV_CONFIG_AUTOLOADER_ENABLED=false quarto render _figures-exploratory.qmd --to gfm\n")
+  cat("Time zone:", tz(participant$Datetime), "\n")
+  print(input_summary)
+  cat("Verified epoch:", unique(epoch_seconds), "seconds\n")
+  cat("Input observations retained:", nrow(participant), "\n")
+  cat("Heatmap bins:", nrow(quarter_hours), "; observations per bin:",
+      unique(quarter_hours$observations), "\n")
+  cat("Histogram observations:", sum(histogram_data$count), "; percent sum:",
+      sum(histogram_data$percent), "\n")
+  cat("Daily profile bins:", nrow(hourly_profiles), "; observations per bin:",
+      unique(hourly_profiles$observations), "\n")
+  cat("Days in each hourly median:", unique(profile_median$days), "\n")
+  cat("No participant observations excluded; no imputation or synthetic gaps.\n")
+  print(sessionInfo())
+}), file.path(audit_dir, "exploratory-figure-verification.txt"))
+```

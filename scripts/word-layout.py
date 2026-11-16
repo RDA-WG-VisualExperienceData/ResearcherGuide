@@ -63,6 +63,14 @@ if author_style is None:
     child(author_style, 'name', val='Author')
     child(author_style, 'basedOn', val=default_style.get(q('styleId')))
 child(child(author_style, 'pPr'), 'suppressLineNumbers', val='1')
+if not any(s.get(q('styleId')) == 'Caption' for s in styles.findall(q('style'))):
+    caption_style = E.SubElement(styles, q('style'))
+    caption_style.set(q('type'), 'paragraph')
+    caption_style.set(q('styleId'), 'Caption')
+    child(caption_style, 'name', val='Caption')
+    default_style = next(s for s in styles.findall(q('style'))
+                         if s.get(q('type')) == 'paragraph' and s.get(q('default')) == '1')
+    child(caption_style, 'basedOn', val=default_style.get(q('styleId')))
 # Use an installed, portable monospace face so printed R output preserves
 # column alignment in Word and in the independent PDF preview.
 for style in styles.findall(q('style')):
@@ -171,6 +179,8 @@ for p in body.findall(q('p')):
     value = text(p)
     pp = props(p)
     paragraph_style = pp.find(q('pStyle'))
+    if paragraph_style is not None and paragraph_style.get(q('val')) in {'Bibliography', 'Literaturverzeichnis'}:
+        child(pp, 'keepLines')
     if paragraph_style is not None and paragraph_style.get(q('val')) == 'SourceCode':
         set_size(p, 20)
         for run in p.iter(q('r')):
@@ -185,6 +195,8 @@ for p in body.findall(q('p')):
             child(pp, 'spacing', before=0, after=100, line=240, lineRule='auto')
     if re.match(r'^(Figure|Table)\s+\d+:', value):
         captions += 1
+        # Preserve the caption's semantic role across Word saves and comparisons.
+        child(pp, 'pStyle', val='Caption')
         child(pp, 'jc', val='left')
         child(pp, 'spacing', before=0, after=160, line=240, lineRule='auto')
         child(pp, 'keepLines')

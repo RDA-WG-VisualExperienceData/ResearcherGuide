@@ -1,0 +1,100 @@
+# Metadata for the current guide and its source.
+# Set version and date-released when the author-approved release is made.
+# The concept DOI identifies all releases; no new version DOI is claimed here.
+# Third-party figures retain their separately stated licences.
+cff-version: 1.2.0
+message: If you use this research guide or its reproducible source, please cite it
+  using these metadata. The author list describes the current manuscript; the next
+  archived release is pending.
+title: Technical guide for wearable optical radiation dosimetry and visual experience
+  assessment
+authors:
+- family-names: Zauner
+  given-names: Johannes
+  orcid: https://orcid.org/0000-0003-2171-4566
+  affiliation: Chronobiology & Health, Department Health and Sport Sciences, TUM School
+    of Medicine and Health, Technical University of Munich, Munich, Germany
+- family-names: Baraas
+  given-names: Rigmor C.
+  orcid: https://orcid.org/0000-0003-3259-7617
+  affiliation: University of South-Eastern Norway (Norway)
+- family-names: Harb
+  given-names: Elise N.
+  orcid: https://orcid.org/0000-0002-6489-5689
+  affiliation: Herbert Wertheim School of Optometry and Vision Science, University
+    of California, Berkeley, Berkeley, CA, USA; University of California, San Francisco,
+    USA
+- family-names: Heshmati
+  given-names: Ali
+  orcid: https://orcid.org/0000-0001-8172-7794
+  affiliation: Norwegian University of Science and Technology, Norway
+- family-names: Imai
+  given-names: Francisco
+  orcid: https://orcid.org/0000-0003-0182-4952
+  affiliation: Optica Color Technical Group (USA)
+- family-names: Kang
+  given-names: Pauline
+  orcid: https://orcid.org/0000-0002-3969-2871
+  affiliation: University of New South Wales (Australia)
+- family-names: Najjar
+  given-names: Raymond P.
+  orcid: https://orcid.org/0000-0002-3770-2300
+  affiliation: National University of Singapore; Singapore Eye Research Institute;
+    Duke-NUS (Singapore)
+- family-names: Nicholls
+  given-names: Aaron
+  orcid: https://orcid.org/0009-0001-6683-6826
+  affiliation: Meta Reality Labs Research (USA)
+- family-names: Ostrin
+  given-names: Lisa
+  orcid: https://orcid.org/0000-0001-8675-1478
+  affiliation: College of Optometry, University of Houston, Houston, TX, USA
+- family-names: Page
+  given-names: Erik
+  orcid: https://orcid.org/0009-0006-3688-0697
+  affiliation: Blue Iris Labs, Inc. (USA)
+- family-names: Stefani
+  given-names: Oliver
+  orcid: https://orcid.org/0000-0003-0199-6500
+  affiliation: Lucerne School of Engineering and Architecture, Lucerne University
+    of Applied Sciences and Arts, Horw, Switzerland
+- family-names: Thalji
+  given-names: Salma M.
+  orcid: https://orcid.org/0009-0002-7320-9289
+  affiliation: Technical University of Munich, Munich, Germany; Max Planck Institute
+    for Biological Cybernetics, Tübingen, Germany
+- family-names: Spitschan
+  given-names: Manuel
+  orcid: https://orcid.org/0000-0002-8572-9268
+  affiliation: Chronobiology & Health, Department Health and Sport Sciences, TUM School
+    of Medicine and Health, Technical University of Munich, Munich, Germany; Translational
+    Sensory & Circadian Neuroscience, Max Planck Institute for Biological Cybernetics,
+    Tübingen, Germany; TUM Institute for Advanced Study, Technical University of Munich,
+    Garching, Germany; TUMCREATE Ltd., Singapore
+abstract: Wearable light and optical radiation sensors allow researchers to study
+  light exposure and visual experience in daily life. Their growing use creates a
+  need for shared practices that connect measurement quality with interpretable, reusable
+  data. This guide from the Research Data Alliance Working Group on Optical Radiation
+  Exposure and Visual Experience Data brings together practical considerations for
+  device selection and validation, protocol design, collection, documentation, analysis
+  and reporting. It distinguishes the quantities measured at different body locations
+  from the exposure constructs they are intended to represent. It also explains why
+  spectral and directional response, non-wear, occlusion, timestamps and missingness
+  must be documented before exposure metrics can be interpreted. A concise analytical
+  workflow is complemented by reproducible R figures, an online LightLogR tutorial
+  and a field-study checklist. Global Light Commons, a standard for data packages
+  and metadata, provides a practical route from domain-specific metadata to versioned,
+  validated data packages and discoverable records. Together, these resources support
+  transparent decisions across the measurement-to-sharing workflow, providing a foundation
+  for reliable and cumulative scientific discovery.
+keywords:
+- wearable light sensors
+- optical radiation dosimetry
+- visual experience
+- metadata
+- FAIR data
+- reproducibility
+repository-code: https://github.com/RDA-WG-VisualExperienceData/ResearcherGuide
+url: https://rda-wg-visualexperiencedata.github.io/ResearcherGuide/
+doi: 10.5281/zenodo.16416350
+license: CC0-1.0

@@ -1,11 +1,12 @@
 # Figure data and provenance
 
-The project uses R and knitr for every scientific transformation. Render the two
+The project uses R and knitr for every scientific transformation. Render the three
 hidden producer documents from the repository root:
 
 ```sh
 quarto render _figures.qmd
 quarto render _figures-exposure.qmd
+quarto render _figures-exploratory.qmd
 ```
 
 The producers use the installed LightLogR package and export 600 dpi PNG and
@@ -90,6 +91,24 @@ verification limits.
 a daily time-series plot. It performs no exclusions, aggregation, interpolation
 or insertion of artificial gaps. The figure is produced by knitr during the
 Word render; its scientific computations and display transformation use R.
+
+## Exploratory visualisations
+
+`_figures-exploratory.qmd` uses all 51,840 observations in the six-day
+`Participant` series from `LightLogR::sample.data.environment` (0.10.3).
+It adds no exclusions or imputation. The four panels show the continuous
+time series, fifteen-minute arithmetic means as a heatmap, a histogram of
+original values in 2,500-lx bins, and daily hourly means with their median
+across days. The histogram denominator includes all observations and zeros.
+All intervals use Europe/Berlin time. Symlog scales preserve zeros in the
+time series, heatmap and profiles; both histogram axes are linear.
+
+The producer checks sampling intervals, bin counts and observation totals
+in R and exports PNG, PDF and SVG. Detailed audit outputs are written to
+the gitignored `manuscript/review-round-2/analysis/` directory. Verified on
+16 November 2026 with R 4.6.1, LightLogR 0.10.3, ggplot2 4.0.3, dplyr 1.2.1,
+lubridate 1.9.4 and patchwork 1.3.2. The PNG and vector PDF were visually
+checked for clipping and legibility; Arial fonts are embedded in the PDF.
 
 ## Published metrics panel
 

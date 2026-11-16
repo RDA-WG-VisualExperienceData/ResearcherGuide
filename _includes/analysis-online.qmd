@@ -19,7 +19,7 @@ The following sanity checks are recommended:
 
 #### Non-wear
 
-Participants likely have to remove their wearable devices at some point of a data collection. These times may or may not reflect the visual environment of the participants, but they need to be identified in any case. Ideally the protocol specifies certain actions when a device is removed and put on again. E.g., an entry in a companion app, putting the device in a black bag, or setting it on the night stand, face up, so that it can record the ambient light level of the sleep environment. Occlusion and non-wear are distinct states: a worn sensor may be covered, while a removed sensor may still measure ambient light. Retain separate flags and specify which states are admissible for each analysis. These are some typical ways how to identify non-wear times:
+Participants likely have to remove their wearable devices at some point of a data collection. These times may or may not reflect the visual environment of the participants, but they need to be identified in any case. Ideally the protocol specifies certain actions when a device is removed and put on again. E.g., an entry in a companion app, putting the device in a black bag, or setting it on the night stand, face up, so that it can record the ambient light level of the sleep environment. Occlusion and non-wear are distinct states: a worn sensor may be covered, while a removed sensor may still measure ambient light. Retain separate flags and specify which states are admissible for each analysis. Low movement or zero illuminance alone cannot establish non-wear, but can be useful indicators when interpreted in the context of the device and protocol. These are some typical ways how to identify non-wear times:
 
 - Use external, time-stamped information, such as from a companion app that logs non-wear. These can be easily added to the time series and invalidated (see @sec-merging_data_streams). The downside is that participants regularly forget to log these events which requires additional oversight by the experimenter or visual checks of the data.
 - If the protocol uses a dark storage bag during non-wear, combine that instruction with a diary or event marker. Zero readings alone cannot establish non-wear, because genuine darkness, occlusion and detection limits can produce similar observations.
@@ -32,8 +32,8 @@ Every method to capture non-wear has up and downsides. [@Guidolin2026BehavResMet
 
 Missingness and sampling regularity must be made explicit before metric calculation. A regular grid is useful for methods that require it, but irregular observations can also be analysed with methods that correctly account for elapsed time.
 
-- **Explicit missing data** have a timestamp but no valid measurement (`NA`). Preserve the reason for invalidation separately. Adequate coverage depends on the metric and the timing of missingness, not only on its overall proportion. Results from missing-data simulations are specific to their recording duration, metrics and missingness mechanism [@Biller2026JExpoSciEnvironEpidemiol].
-- **Implicit gaps** are absent observations. A difference between timestamps must not automatically be counted as observed exposure. Completing the intended grid can expose such gaps as `NA`; it does not recover the missing measurements.
+- **Explicit missing data** have a timestamp but no valid measurement (`NA`). Explicit gaps are preferable for keeping missing coverage visible. Preserve the reason for invalidation separately. Adequate coverage depends on the metric and the timing of missingness, not only on its overall proportion. Results from missing-data simulations are specific to their recording duration, metrics and missingness mechanism [@Biller2026JExpoSciEnvironEpidemiol].
+- **Implicit gaps** are absent observations. A difference between timestamps must not automatically be counted as observed exposure. LightLogR's `duration_above_threshold()` multiplies the number of qualifying observations by the sampling epoch. Implicit gaps therefore do not add exposure time, provided that epoch is correctly specified or inferred. The chosen metric's handling of missing values still matters.
 - **Irregular data** occur off the intended grid. Rounding or aggregation may help where justified, but can merge observations or change duration estimates. State how interval boundaries, duplicates and missing values are handled.
 
 To illustrate these types of data, let us consider a week of data measured in the environment and from a participant.
@@ -220,9 +220,11 @@ sample.data.environment |> aggregate_Date(unit = "6 hour") |> gg_doubleplot() +
 
 :::
 
-### Exploration and exploratory visualization
+### Exploratory visualisation
 
-Exploring the time series in various regards is key for grasping typical and anomalous patterns. Common ways are shown below:
+Different views of a time series help identify daily patterns, variation between days and unusual observations. @fig-exploratory-visualisations-online compares four views of the same unchanged participant recording. Its histogram uses a linear exposure axis to show the concentration at low values and the long right tail. The executable tabs below provide further examples, including a histogram with a symlog exposure axis.
+
+![Complementary exploratory views of the same six-day participant recording from LightLogR. A: all ten-second observations. B: arithmetic means in fifteen-minute intervals. C: original values in 2,500-lx bins on a linear exposure axis; percentages use all 51,840 observations, including zeros. D: hourly means for each day (thin lines) and their median across six days (bold line). Panels A and D use symlog vertical scales; B uses a symlog colour scale. Intervals start at local quarter hours or hours, with Europe/Berlin time throughout. Aggregation is for display only; no participant observations are excluded or imputed.](images/generated/exploratory-visualisations.png){#fig-exploratory-visualisations-online width=100% fig-alt="Four views show temporal variation and right-skewed light exposure."}
 
 ::: {.panel-tabset}
 
@@ -371,7 +373,7 @@ See @sec-implementation for standardized ways to realize these functions during 
 
 Connecting time series data with context-specific data can provide valuable insights or be a necessary step towards metric calculation.
 
-One example to highlight are location-specific details, such as photoperiod. Astronomical dawn, dusk and day length can be estimated from coordinates, dates and a chosen solar-angle definition. They provide context for daylight availability, rather than a measurement of daylight reaching the participant. Protect precise location data when sharing these annotations.
+One example is location-specific information, such as photoperiod. Astronomical dawn, dusk and day length can be estimated from coordinates, dates and a chosen solar-angle definition. They provide context for daylight availability, rather than a measurement of daylight reaching the participant. Civil dawn and dusk, when the sun is 6° below the horizon, provide practical boundaries between daylight opportunity and night. The [LightLogR photoperiod tutorial](https://tscnlab.github.io/LightLogR/articles/photoperiod.html) compares classifications based on different solar angles [@Zauner2025JOpenSourceSoftw]. Protect precise location data when sharing these annotations.
 
 ```{r}
 #| eval: !expr knitr::is_html_output()
