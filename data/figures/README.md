@@ -132,10 +132,10 @@ resources were not copied into the audit notebook.
 
 The producer verifies unchanged inputs, sampling intervals, histogram bin
 coverage and denominators, zero retention, and doubleplot duplication in R.
-It exports 7.1-by-7.1-inch PNG (600 dpi), PDF and SVG files. Round 3 analytical
-outputs, the rendered notebook, exact command and session record are in the
-gitignored `manuscript/review-round-3/analysis/` directory; the round 2 audit
-is preserved. R 4.6.1, LightLogR 0.10.3, ggplot2 4.0.3, dplyr 1.2.1,
+It exports 7.1-by-7.1-inch PNG (600 dpi), PDF and SVG files. Current analytical
+outputs and the verification/session record are in
+`data/figures/derived/exploratory/`. R 4.6.1, LightLogR 0.10.3,
+ggplot2 4.0.3, dplyr 1.2.1,
 lubridate 1.9.4 and patchwork 1.3.2 were used. Arial fonts are embedded in the PDF.
 The final PNG and a page preview scaled to the manuscript's 6.2-inch width
 were inspected for clipping and legibility. Doubleplot date and reference

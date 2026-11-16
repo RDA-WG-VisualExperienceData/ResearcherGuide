@@ -27,9 +27,9 @@ the exports directly from this tracked notebook without website rendering:
 RENV_CONFIG_AUTOLOADER_ENABLED=false Rscript -e 'code <- tempfile(fileext = ".R"); knitr::purl("_figures-exploratory.qmd", output = code, documentation = 0L, quiet = TRUE); source(code, echo = FALSE, print.eval = FALSE); unlink(code)'
 ```
 
-The round 3 verification rendered an identical copy in an isolated local
-Quarto project to keep website resources out of the audit notebook. The exact
-command and copied source are retained in `manuscript/review-round-3/analysis/`.
+The current derived tables and verification record are retained in
+`data/figures/derived/exploratory/`. This stable output directory is independent
+of the manuscript review rounds.
 
 ## Input and recorded-time coverage
 
@@ -317,7 +317,7 @@ exploratory_figure
 #| label: exploratory-export
 #| code-fold: true
 dir.create("images/generated", recursive = TRUE, showWarnings = FALSE)
-audit_dir <- "manuscript/review-round-3/analysis"
+audit_dir <- "data/figures/derived/exploratory"
 dir.create(audit_dir, recursive = TRUE, showWarnings = FALSE)
 figure_path <- "images/generated/exploratory-visualisations"
 ggsave(paste0(figure_path, ".png"), exploratory_figure, width = 7.1, height = 7.1,
