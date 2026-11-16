@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Create a conservative, genuine OOXML redline between two clean DOCX files.
 
-Scientific content is never computed. Changed paragraphs are replaced in full;
-changed tables are represented by deleted old rows and inserted new rows.
+Scientific content is never computed. By default, changed paragraphs are replaced
+in full. ``--granularity word --alignment content`` instead leaves unchanged
+words unmarked inside matched paragraphs and structurally compatible tables.
+Inserted, removed, or relocated paragraphs and changed table structures retain
+whole-block revisions. Equations, images and complex fields remain atomic.
 The new document supplies the active styles, layout and package settings.
 Old relationships, media, styles, numbering and notes are preserved/remapped.
 Acceptance and rejection are verified against text/table/image signatures.
@@ -450,16 +453,140 @@ def canonical_content_signature(parts):
     return ContentCanonicalizer(parts).signature()
 
 
+WORD_PATTERN = re.compile(r"\w+(?:['’]\w+)*|[^\w\s]|\s+", re.UNICODE)
+
+
+def shallow(node):
+    result = copy.deepcopy(node)
+    result[:] = []
+    result.text = None
+    return result
+
+
+class InlineWords:
+    """Word atoms with original XML fragments, independent of physical runs.
+
+    Text is joined only across identical semantic contexts, then split at word,
+    punctuation and whitespace boundaries. A word spanning multiple Word runs
+    stays one comparison atom while retaining those runs' formatting. Hyperlink
+    destinations and meaningful emphasis form part of each atom's identity.
+    Unknown inline containers fall back to the conservative paragraph comparison.
+    """
+
+    def __init__(self, canonical, paragraph):
+        self.canonical = canonical
+        self.inherited = canonical.paragraph_context(paragraph)[2]
+        self.atoms, self.pending, self.context = [], [], None
+        self.bookmarks = [copy.deepcopy(n) for n in paragraph.iter()
+                          if n.tag in {q('bookmarkStart'), q('bookmarkEnd')}]
+        self.walk(list(paragraph))
+        self.flush()
+
+    def fragment(self, run, child, wrapper=None, text=None):
+        result = shallow(run)
+        prop = run.find(q('rPr'))
+        if prop is not None: result.append(copy.deepcopy(prop))
+        content = copy.deepcopy(child)
+        if text is not None:
+            content.text = text
+            content.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+        result.append(content)
+        if wrapper is not None:
+            outer = shallow(wrapper); outer.append(result); result = outer
+        return result
+
+    def flush(self):
+        if not self.pending: return
+        text = ''.join(item[0] for item in self.pending)
+        spans, offset = [], 0
+        for value, run, child, wrapper in self.pending:
+            spans.append((offset, offset + len(value), run, child, wrapper))
+            offset += len(value)
+        index = 0
+        for match in WORD_PATTERN.finditer(text):
+            start, end = match.span(); fragments = []
+            while index < len(spans) and spans[index][1] <= start: index += 1
+            at = index
+            while at < len(spans) and spans[at][0] < end:
+                left, right, run, child, wrapper = spans[at]
+                fragments.append(self.fragment(run, child, wrapper,
+                    text[max(left, start):min(right, end)]))
+                at += 1
+            self.atoms.append((('word', match.group(), self.context), fragments))
+        self.pending, self.context = [], None
+
+    def walk(self, nodes, wrapper=None):
+        index = 0
+        while index < len(nodes):
+            node = nodes[index]; index += 1
+            if node.tag in {q('pPr'), q('bookmarkStart'), q('bookmarkEnd'), q('proofErr'),
+                            q('lastRenderedPageBreak')}:
+                continue
+            if node.tag == q('hyperlink') and wrapper is None:
+                self.flush(); self.walk(list(node), node); self.flush()
+            elif node.tag == q('r'):
+                # Preserve an entire complex field, including all delimiters.
+                markers = node.findall(q('fldChar'))
+                if any(n.get(q('fldCharType')) == 'begin' for n in markers):
+                    self.flush(); field, depth = [], 0
+                    at = index - 1
+                    while at < len(nodes):
+                        piece = nodes[at]; field.append(piece)
+                        for marker in piece.iter(q('fldChar')):
+                            if marker.get(q('fldCharType')) == 'begin': depth += 1
+                            elif marker.get(q('fldCharType')) == 'end': depth -= 1
+                        at += 1
+                        if depth == 0: break
+                    if depth or wrapper is not None: raise ValueError('Unsupported complex field layout')
+                    key = self.canonical.nodes(field, emphasis=self.inherited)
+                    if key: self.atoms.append((('object', key), [copy.deepcopy(n) for n in field]))
+                    index = at
+                    continue
+                emphasis = self.canonical.emphasis(node.find(q('rPr')), self.inherited)
+                destination = None
+                if wrapper is not None:
+                    rid = wrapper.get(f'{{{R}}}id')
+                    destination = (relationship_value(self.canonical.parts, MAIN, rid) if rid else
+                                   ('anchor', wrapper.get(q('anchor'), '').removeprefix('baseline_')))
+                context = (emphasis, destination)
+                for child in node:
+                    if child.tag == q('rPr'): continue
+                    if child.tag == q('t'):
+                        if self.context != context: self.flush()
+                        self.context = context
+                        self.pending.append((child.text or '', node, child, wrapper))
+                    else:
+                        self.flush()
+                        key = self.canonical.nodes([child], emphasis=emphasis)
+                        if key:
+                            self.atoms.append((('object', destination, key),
+                                               [self.fragment(node, child, wrapper)]))
+            elif node.tag in {f'{{{M}}}oMath', f'{{{M}}}oMathPara'} and wrapper is None:
+                self.flush()
+                self.atoms.append((('object', self.canonical.nodes([node])), [copy.deepcopy(node)]))
+            else:
+                raise ValueError('Unsupported inline container: ' + E.QName(node).localname)
+
+
 class Redline:
-    def __init__(self, baseline, clean, author, date, alignment="formatting"):
+    def __init__(self, baseline, clean, author, date, alignment="formatting", granularity="paragraph"):
         self.old, self.new = package(baseline), package(clean)
         self.out = dict(self.new)
         self.author, self.date, self.rev_id = author, date, 0
         if alignment not in {"formatting", "content"}: raise ValueError("Unknown alignment mode: " + alignment)
         self.alignment = alignment
+        if granularity not in {'paragraph', 'word'}: raise ValueError('Unknown granularity: ' + granularity)
+        if granularity == 'word' and alignment != 'content':
+            raise ValueError('Word granularity requires --alignment content')
+        self.granularity = granularity
+        self.old_canonical, self.new_canonical = ContentCanonicalizer(self.old), ContentCanonicalizer(self.new)
         self.style_map, self.num_map, self.note_maps = {}, {}, {}
         self.rel_map = {}
         self.stats = {"unchanged_blocks": 0, "deleted_blocks": 0, "inserted_blocks": 0}
+        if granularity == 'word':
+            self.stats.update(word_compared_paragraphs=0, word_compared_tables=0,
+                              inserted_word_tokens=0, deleted_word_tokens=0,
+                              unchanged_word_tokens=0, unsupported_inline_fallbacks=0)
         self.validate_inputs()
 
     def revision(self, kind):
@@ -684,6 +811,156 @@ class Redline:
                 self.mark_paragraph(p,kind)
         return block
 
+    @staticmethod
+    def append_inline(parent, node):
+        """Coalesce compatible fragments without changing their semantics."""
+        last = parent[-1] if len(parent) else None
+        if last is not None and last.tag == node.tag == q('r') and last.attrib == node.attrib:
+            left, right = last.find(q('rPr')), node.find(q('rPr'))
+            if (tree_key(left) if left is not None else None) == (tree_key(right) if right is not None else None):
+                for child in list(node):
+                    if child.tag == q('rPr'): continue
+                    if len(last) and last[-1].tag == child.tag and child.tag in {q('t'), q('delText')}:
+                        last[-1].text = (last[-1].text or '') + (child.text or '')
+                        last[-1].set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+                    else: last.append(child)
+                return
+        parent.append(node)
+
+    def emit_inline(self, paragraph, fragments, kind=None):
+        for source in fragments:
+            node = copy.deepcopy(source)
+            if kind == 'del':
+                self.remap(node)
+                for text in node.iter():
+                    if text.tag == q('t'): text.tag = q('delText')
+                    elif text.tag == q('instrText'): text.tag = q('delInstrText')
+            parent = paragraph
+            if node.tag == q('hyperlink'):
+                # Revision wrappers belong inside the hyperlink, not around it.
+                if len(parent) and parent[-1].tag == node.tag and parent[-1].attrib == node.attrib:
+                    link = parent[-1]
+                else:
+                    link = shallow(node); parent.append(link)
+                parent = link
+                children = list(node)
+            else: children = [node]
+            if kind:
+                if len(parent) and parent[-1].tag == q(kind): container = parent[-1]
+                else: container = self.revision(kind); parent.append(container)
+            else: container = parent
+            for child in children: self.append_inline(container, child)
+
+    def word_paragraph(self, old, new):
+        try:
+            before = InlineWords(self.old_canonical, old)
+            after = InlineWords(self.new_canonical, new)
+        except ValueError:
+            self.stats['unsupported_inline_fallbacks'] += 1
+            return None
+        result = shallow(new)
+        prop = new.find(q('pPr'))
+        if prop is not None: result.append(copy.deepcopy(prop))
+        if self.old_canonical.paragraph_context(old) != self.new_canonical.paragraph_context(new):
+            prop = result.find(q('pPr'))
+            if prop is None: prop = E.Element(q('pPr')); result.insert(0, prop)
+            change = self.revision('pPrChange')
+            previous = old.find(q('pPr'))
+            previous = copy.deepcopy(previous) if previous is not None else E.Element(q('pPr'))
+            if previous.find(q('pStyle')) is None and self.old_canonical.default_style:
+                previous.insert(0, E.Element(q('pStyle'), {q('val'): self.old_canonical.default_style}))
+            self.remap(previous); change.append(previous); prop.append(change)
+        # Both versions' anchors must survive inline editing. Range fields are
+        # unsupported, so self-contained hyperlink anchors are sufficient.
+        result.extend(after.bookmarks)
+        for marker in before.bookmarks:
+            self.remap(marker); result.append(marker)
+        matcher = difflib.SequenceMatcher(None, [a[0] for a in before.atoms],
+                                          [a[0] for a in after.atoms], autojunk=False)
+        for tag, a, b, c, d in matcher.get_opcodes():
+            if tag == 'equal':
+                for _, fragments in after.atoms[c:d]: self.emit_inline(result, fragments)
+                self.stats['unchanged_word_tokens'] += sum(x[0][0] == 'word' and not x[0][1].isspace() for x in after.atoms[c:d])
+            else:
+                for _, fragments in before.atoms[a:b]: self.emit_inline(result, fragments, 'del')
+                for _, fragments in after.atoms[c:d]: self.emit_inline(result, fragments, 'ins')
+                self.stats['deleted_word_tokens'] += sum(x[0][0] == 'word' and not x[0][1].isspace() for x in before.atoms[a:b])
+                self.stats['inserted_word_tokens'] += sum(x[0][0] == 'word' and not x[0][1].isspace() for x in after.atoms[c:d])
+        self.stats['word_compared_paragraphs'] += 1
+        return result
+
+    @staticmethod
+    def table_shape(table):
+        # Layout properties can change, but row/cell merges and paragraph
+        # boundaries must remain compatible before comparing cell text inline.
+        def shape(node):
+            if node.tag == q('p'): return ('p',)
+            if node.tag == q('tcPr'):
+                return tuple((n.tag, n.get(q('val'), 'continue')) for n in node
+                             if n.tag in {q('gridSpan'), q('vMerge'), q('hMerge')})
+            if node.tag == q('trPr'):
+                return ('header', ContentCanonicalizer.on(node.find(q('tblHeader'))))
+            return (node.tag, tuple(shape(n) for n in node
+                    if n.tag in {q('tr'), q('tc'), q('p'), q('tbl'), q('tcPr'), q('trPr')}))
+        return shape(table)
+
+    def word_table(self, old, new):
+        if self.table_shape(old) != self.table_shape(new): return None
+        result = copy.deepcopy(new)
+        old_paragraphs, new_paragraphs = list(old.iter(q('p'))), list(result.iter(q('p')))
+        replacements = []
+        for before, after in zip(old_paragraphs, new_paragraphs):
+            merged = self.word_paragraph(before, after)
+            if merged is None: return None
+            replacements.append((after, merged))
+        for after, merged in replacements: after.getparent().replace(after, merged)
+        self.stats['word_compared_tables'] += 1
+        return result
+
+    def pairing_score(self, old, new):
+        if old.tag != new.tag: return 0
+        if old.tag == q('tbl'):
+            return 1.0 if self.table_shape(old) == self.table_shape(new) else 0
+        if old.tag != q('p'): return 0
+        # Reference entries must not be paired with a different publication
+        # merely because a CSL rewrite changed a whole bibliography at once.
+        def references(node):
+            return {n.get(q('name')) for n in node.iter(q('bookmarkStart'))
+                    if n.get(q('name'), '').startswith('ref-')}
+        left_ids, right_ids = references(old), references(new)
+        if left_ids and right_ids:
+            return 1.0 if left_ids & right_ids else 0
+        left = re.findall(r'\w+|[^\w\s]', ''.join(old.itertext()))
+        right = re.findall(r'\w+|[^\w\s]', ''.join(new.itertext()))
+        if not left or not right: return 0
+        similarity = difflib.SequenceMatcher(None, left, right, autojunk=False).ratio()
+        left_role, right_role = self.old_canonical.paragraph_context(old)[0], self.new_canonical.paragraph_context(new)[0]
+        if isinstance(left_role, tuple) != isinstance(right_role, tuple): return 0
+        return similarity if similarity >= 0.35 else 0
+
+    def align_changed_blocks(self, old, new):
+        """Monotone similarity alignment, allowing inserted/deleted paragraphs."""
+        rows, cols = len(old), len(new)
+        scores = [[self.pairing_score(a, b) for b in new] for a in old]
+        dp = [[0.0] * (cols + 1) for _ in range(rows + 1)]
+        steps = {}
+        for i in range(rows + 1):
+            for j in range(cols + 1):
+                if i == j == 0: continue
+                choices = []
+                if i: choices.append((dp[i-1][j], 'delete'))
+                if j: choices.append((dp[i][j-1], 'insert'))
+                if i and j and scores[i-1][j-1]:
+                    choices.append((dp[i-1][j-1] + scores[i-1][j-1], 'pair'))
+                dp[i][j], steps[i, j] = max(choices, key=lambda item: item[0])
+        aligned, i, j = [], rows, cols
+        while i or j:
+            step = steps[i, j]
+            if step == 'pair': aligned.append((old[i-1], new[j-1])); i -= 1; j -= 1
+            elif step == 'delete': aligned.append((old[i-1], None)); i -= 1
+            else: aligned.append((None, new[j-1])); j -= 1
+        return reversed(aligned)
+
     def build(self):
         self.copy_baseline_package()
         self.import_styles_and_numbering()
@@ -718,7 +995,15 @@ class Redline:
                     result.append(n)
                 self.stats["unchanged_blocks"] += d-c
             else:
-                for oldnode,newnode in itertools.zip_longest(oldblocks[a:b],newblocks[c:d]):
+                pairs = (self.align_changed_blocks(oldblocks[a:b], newblocks[c:d]) if self.granularity == 'word'
+                         else itertools.zip_longest(oldblocks[a:b],newblocks[c:d]))
+                for oldnode,newnode in pairs:
+                    if self.granularity == 'word' and oldnode is not None and newnode is not None:
+                        merged = (self.word_paragraph(oldnode, newnode) if oldnode.tag == q('p')
+                                  else self.word_table(oldnode, newnode))
+                        if merged is not None:
+                            result.append(merged)
+                            continue
                     if oldnode is not None:
                         n=copy.deepcopy(oldnode); self.remap(n)
                         result.append(self.mark_block(n,"del"))
@@ -744,9 +1029,33 @@ class Redline:
         self.out[MAIN]=encode(newroot)
         if "word/settings.xml" in self.out:
             settings=xml(self.out["word/settings.xml"])
+            if self.granularity == 'word':
+                # Keep the initial Word view focused on text revisions. Caption
+                # role changes are still available through Show Markup > Formatting.
+                view = settings.find(q('revisionView'))
+                if view is None:
+                    view = E.Element(q('revisionView'))
+                for key, value in {'markup': 'true', 'comments': 'true', 'insDel': 'true',
+                                   'formatting': 'false', 'inkAnnotations': 'true'}.items():
+                    view.set(q(key), value)
             track=settings.find(q("trackRevisions"))
             if track is None: track=E.SubElement(settings,q("trackRevisions"))
             track.set(q("val"),"true")
+            if self.granularity == 'word':
+                # CT_Settings orders revisionView and trackRevisions directly
+                # after mailMerge, before doNotTrackMoves and later settings.
+                preceding = set(('writeProtection view zoom removePersonalInformation removeDateAndTime '
+                    'doNotDisplayPageBoundaries displayBackgroundShape printPostScriptOverText '
+                    'printFractionalCharacterWidth printFormsData embedTrueTypeFonts embedSystemFonts '
+                    'saveSubsetFonts saveFormsData mirrorMargins alignBordersAndEdges bordersDoNotSurroundHeader '
+                    'bordersDoNotSurroundFooter gutterAtTop hideSpellingErrors hideGrammaticalErrors '
+                    'activeWritingStyle proofState formsDesign attachedTemplate linkStyles stylePaneFormatFilter '
+                    'stylePaneSortMethod documentType mailMerge').split())
+                if view.getparent() is not None: settings.remove(view)
+                settings.remove(track)
+                at = next((i for i, node in enumerate(settings)
+                           if E.QName(node).localname not in preceding), len(settings))
+                settings.insert(at, view); settings.insert(at + 1, track)
             self.out["word/settings.xml"]=encode(settings)
         return self.out
 
@@ -765,10 +1074,10 @@ def project(parts, accept):
         if p.find("w:pPr/w:rPr/w:"+remove_kind,NS) is not None and p.getparent() is not None:
             p.getparent().remove(p)
     for n in list(body.iter()):
-        if n.tag==q("sectPrChange"):
+        if n.tag in {q("sectPrChange"), q("pPrChange")}:
             parent=n.getparent()
             if not accept:
-                old=copy.deepcopy(n.find(q("sectPr")))
+                old=copy.deepcopy(n.find(parent.tag))
                 parent.getparent().replace(parent,old)
             else: parent.remove(n)
     for n in reversed(list(body.iter())):
@@ -829,8 +1138,10 @@ def main():
     parser.add_argument("--report",type=Path)
     parser.add_argument("--alignment", choices=("formatting", "content"), default="formatting",
                         help="formatting (default) tracks formatting changes; content ignores Word save-time/font/layout noise while retaining content and structural roles")
+    parser.add_argument('--granularity', choices=('paragraph', 'word'), default='paragraph',
+                        help='word requires content alignment and tracks individual words within matched paragraphs')
     args=parser.parse_args()
-    job=Redline(args.baseline,args.clean,args.author,args.date,args.alignment)
+    job=Redline(args.baseline,args.clean,args.author,args.date,args.alignment,args.granularity)
     parts=job.build(); accepted=project(parts,True); rejected=project(parts,False)
     verification_signature = canonical_content_signature if args.alignment == "content" else content_signature
     checks={"accept_all_matches_clean_content":verification_signature(accepted)==verification_signature(job.new),
@@ -840,7 +1151,7 @@ def main():
     report={"baseline":str(args.baseline),"clean":str(args.clean),"redline":str(args.output),
             "baseline_sha256":hashlib.sha256(args.baseline.read_bytes()).hexdigest(),
             "clean_sha256":hashlib.sha256(args.clean.read_bytes()).hexdigest(),
-            "author":args.author,"revision_date":args.date,"alignment":args.alignment,"checks":checks,
+            "author":args.author,"revision_date":args.date,"alignment":args.alignment,"granularity":args.granularity,"checks":checks,
             "counts":dict(job.stats,revision_markers=job.rev_id),
             "comparison_scope":"Ordered body text, native Office Math trees, fields, hyperlinks, paragraph/table-cell structure, referenced note content and image binary hashes.",
             "limitations":["Changed paragraphs and tables are replaced as whole blocks; this is not a word-level redline.",
@@ -848,6 +1159,11 @@ def main():
               "Acceptance/rejection is checked by a separate XML projection, not by an interactive Microsoft Word session.",
               "Header/footer and section revisions preserve source parts, but visual pagination and fields must be checked in Word."]}
     report["limitations"].append("Bookmarks are retained as self-contained hyperlink anchors at their original starts; bookmark-dependent REF/PAGEREF/NOTEREF fields are explicitly unsupported.")
+    if args.granularity == 'word':
+        report['limitations'][0] = ('Words, punctuation and whitespace are compared within matched paragraphs and structurally compatible tables. '
+            'Equations, drawings and complex fields are atomic. Inserted, deleted, relocated or unsupported paragraphs and changed table structures use whole-block revisions.')
+        report['limitations'][-1] = ('Bookmarks are retained as self-contained hyperlink anchors. In word-compared paragraphs they are placed at the paragraph start; '
+            'bookmark-dependent REF/PAGEREF/NOTEREF fields are explicitly unsupported.')
     if args.alignment == "content":
         report["comparison_scope"] = "Canonical ordered content: text/emphasis, paragraph roles and heading levels, list definitions, table cells, non-empty hyperlink destinations, fields, note content, image bytes/crops/alt text, and mathematical structure."
         report["limitations"].append("Content alignment ignores formatting-only and Word save-time changes, including run splitting, fonts/layout, empty hyperlinks and math font properties. Reject-all is compared to canonical baseline content, not identical baseline XML or formatting.")
