@@ -2,7 +2,7 @@
 
 Device choice should follow the exposure question. Wearable loggers differ in measured quantities, operating range, placement and usability; reviews provide an overview rather than a universal reference device [@vanDuijnhoven2025BuildEnviron; @Honekopp2023ClinOphthalmol; @Danilenko2022AppliedSci]. Comparisons now include viewing distance alongside illumination, but agreement between devices does not establish accuracy against a reference standard [@Sah2026NPJTimingSleep].
 
-The [wearable-device specification tool](https://tscnlab-wearable-devices-specification.share.connect.posit.cloud/) helps define and document study-specific device requirements [@Zauner2025SpecificationTool]. The complementary [light-logger resource inventory](https://resources.tscnlab.org/lightloggers/) brings together device information and relevant evidence. These resources help identify candidates for assessment in the intended study setting.
+The [wearable-device specification tool](https://tscnlab-wearable-devices-specification.share.connect.posit.cloud/) helps define and document study-specific device requirements [@Zauner2025SpecificationTool]. The complementary [wearable light logger inventory](https://resources.tscnlab.org/lightloggers/) brings together device information and relevant evidence [@TSCN2026LightLoggerInventory]. These resources help identify candidates for assessment in the intended study setting.
 
 ### Spectral and directional characteristics
 

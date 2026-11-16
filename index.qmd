@@ -140,7 +140,7 @@ The guide follows the workflow in @fig-workflow. Decisions made during planning 
 
 The first step in any project examining visual experience and light exposure is the choice of a device. This involves understanding the properties of different wearable devices, and several trade-offs. A recent survey found \>50 wearable devices differing in form and function [@vanDuijnhoven2025BuildEnviron; with previous overviews in @Honekopp2023ClinOphthalmol; @Danilenko2022AppliedSci], indicating the need to make informed choices about selecting specific devices. As there are no standard or reference devices, each device needs to be considered individually. The following sections describe the properties that distinguish devices. Recent simultaneous comparisons also cover viewing distance alongside illumination; device agreement should not be mistaken for validation against a reference standard [@Sah2026NPJTimingSleep].
 
-The [wearable-device specification tool](https://tscnlab-wearable-devices-specification.share.connect.posit.cloud/) helps researchers document requirements for usability, measurement performance and data access and export them for procurement or discussion with manufacturers [@Zauner2025SpecificationTool]. The [wearable light logger inventory](https://resources.tscnlab.org/lightloggers/) links devices to published performance studies, supporting comparison of the evidence available for a proposed use.
+The [wearable-device specification tool](https://tscnlab-wearable-devices-specification.share.connect.posit.cloud/) helps researchers document requirements for usability, measurement performance and data access and export them for procurement or discussion with manufacturers [@Zauner2025SpecificationTool]. The [wearable light logger inventory](https://resources.tscnlab.org/lightloggers/) links devices to published performance studies, supporting comparison of the evidence available for a proposed use [@TSCN2026LightLoggerInventory].
 
 ### Measurement capabilities and sensor characteristics
 
@@ -856,7 +856,7 @@ For light interventions, relevant details include the light source, spectrum, α
 
 :::
 
-For laboratory-based human light interventions, the ENLIGHT checklist [@Spitschan2023ENLIGHT] is also available as CIE TN 016:2026 [@CIE2026TN016]. The [ENLIGHT Checklist Wizard](https://resources.tscnlab.org/enlight/) guides researchers through the reporting items and exports a completed checklist as a PDF.
+For laboratory-based human light interventions, the ENLIGHT checklist [@Spitschan2023ENLIGHT] is also available as CIE TN 016:2026 [@CIE2026TN016]. The [ENLIGHT Checklist Wizard](https://resources.tscnlab.org/enlight/), maintained by the Translational Sensory and Circadian Neuroscience (TSCN) Unit, guides researchers through the reporting items and exports a completed checklist as a PDF [@TSCN2026ENLIGHTWizard].
 
 ### Discussion section
 

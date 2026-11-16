@@ -802,6 +802,12 @@ class Redline:
     def mark_block(self, block, kind):
         if block.tag == q("p"):
             self.mark_paragraph(block,kind)
+            if self.granularity == 'word' and kind == 'del' and block.find('.//' + q('drawing')) is not None:
+                # The old and replacement figures cannot share one page. Let
+                # the crossed-out old figure end its page, while the new figure
+                # stays with the word-compared caption that follows it.
+                keep = block.find('w:pPr/w:keepNext', NS)
+                if keep is not None: keep.set(q('val'), 'false')
         else:
             for row in block.iter(q("tr")):
                 pr = row.find(q("trPr"))
@@ -948,8 +954,10 @@ class Redline:
             for j in range(cols + 1):
                 if i == j == 0: continue
                 choices = []
-                if i: choices.append((dp[i-1][j], 'delete'))
                 if j: choices.append((dp[i][j-1], 'insert'))
+                # Traceback is reversed below: prefer insertion on a tie so
+                # unmatched old content is displayed before its replacement.
+                if i: choices.append((dp[i-1][j], 'delete'))
                 if i and j and scores[i-1][j-1]:
                     choices.append((dp[i-1][j-1] + scores[i-1][j-1], 'pair'))
                 dp[i][j], steps[i, j] = max(choices, key=lambda item: item[0])

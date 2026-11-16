@@ -9,12 +9,27 @@ execute:
   freeze: false
 ---
 
-This notebook produces the four-panel exploratory figure used in the guide.
+This notebook produces the five-panel exploratory figure used in the guide.
 It is excluded from the website render. All data transformations and checks
 use R. The input is the unchanged `Participant` series bundled in
 `LightLogR::sample.data.environment`, version 0.10.3 in the project lockfile.
 The environmental reference series is not part of this figure. No participant
 observations are removed, imputed or replaced. Zero values are retained.
+
+From the repository root, `quarto render _figures-exploratory.qmd --to gfm`
+renders this notebook and regenerates the figure exports. If the repository's
+legacy renv bootstrap is unavailable, prefix the command with
+`RENV_CONFIG_AUTOLOADER_ENABLED=false` to use the installed R library; this
+does not restore or modify the lockfile. A portable alternative regenerates
+the exports directly from this tracked notebook without website rendering:
+
+```sh
+RENV_CONFIG_AUTOLOADER_ENABLED=false Rscript -e 'code <- tempfile(fileext = ".R"); knitr::purl("_figures-exploratory.qmd", output = code, documentation = 0L, quiet = TRUE); source(code, echo = FALSE, print.eval = FALSE); unlink(code)'
+```
+
+The round 3 verification rendered an identical copy in an isolated local
+Quarto project to keep website resources out of the audit notebook. The exact
+command and copied source are retained in `manuscript/review-round-3/analysis/`.
 
 ## Input and recorded-time coverage
 
@@ -35,13 +50,15 @@ example_input <- LightLogR::sample.data.environment
 participant <- example_input |>
   filter(Id == "Participant") |>
   ungroup()
+original_participant <- participant
 stopifnot(nrow(participant) > 1L, !anyNA(participant),
           all(participant$MEDI >= 0))
 epoch_seconds <- as.numeric(diff(participant$Datetime), units = "secs")
 stopifnot(all(epoch_seconds == 10))
 participant <- participant |>
-  mutate(date = as_date(Datetime),
+  mutate(observation_id = row_number(), date = as_date(Datetime),
          clock_hour = hour(Datetime) + minute(Datetime) / 60 + second(Datetime) / 3600)
+stopifnot(identical(participant[names(original_participant)], original_participant))
 input_summary <- participant |>
   summarise(observations = n(), days = n_distinct(date),
             zero_values = sum(MEDI == 0), minimum = min(MEDI),
@@ -71,27 +88,48 @@ stopifnot(all(quarter_hours$observations == 90L),
 head(quarter_hours)
 ```
 
-The histogram uses the original ten-second values, equally wide 2,500-lx bins
-on a linear exposure axis, and all participant observations as its percentage
-denominator. Bins are left-closed and right-open, except that the final bin
-includes its upper endpoint. The first bin includes zero. No axis truncation
-or transformed exposure axis is used for this panel, so the long right tail
-and concentration at low values remain visible.
+The histogram bins the original ten-second values after applying LightLogR's
+symlog transformation (base 10, threshold 1 lx, scale 1). Bins have equal width
+0.25 on that transformed scale, not equal width in lux. This allocates visible
+space to low values and the upper tail. The percentage denominator is all
+participant observations. Bins are left-closed and right-open, except that the
+final bin includes its upper endpoint. The first interval is [0, 0.25) lx and
+includes every zero. Its height also includes positive values below 0.25 lx;
+it is not a separate estimate of the proportion of zero readings.
+
+The inverse transformation gives each bin's true lux boundaries. Rectangles
+are drawn between those boundaries and the axis is transformed, so the visual
+widths correspond to the actual bins. Heights are percentages per bin, not
+densities per lux. No observation or axis range is truncated.
 
 ```{r}
 #| label: exploratory-histogram-data
-histogram_breaks <- seq(0, ceiling(max(participant$MEDI) / 2500) * 2500, by = 2500)
-histogram_counts <- hist(participant$MEDI, breaks = histogram_breaks,
+symlog <- LightLogR::symlog_trans(base = 10, thr = 1, scale = 1)
+histogram_bin_width <- 0.25
+transformed_exposure <- symlog$transform(participant$MEDI)
+histogram_breaks <- seq(
+  0, ceiling(max(transformed_exposure) / histogram_bin_width) * histogram_bin_width,
+  by = histogram_bin_width
+)
+histogram_counts <- hist(transformed_exposure, breaks = histogram_breaks,
                          right = FALSE, include.lowest = TRUE, plot = FALSE)
 histogram_data <- data.frame(
-  lower = head(histogram_counts$breaks, -1),
-  upper = tail(histogram_counts$breaks, -1),
-  midpoint = histogram_counts$mids,
+  lower_transformed = head(histogram_counts$breaks, -1),
+  upper_transformed = tail(histogram_counts$breaks, -1),
+  lower = symlog$inverse(head(histogram_counts$breaks, -1)),
+  upper = symlog$inverse(tail(histogram_counts$breaks, -1)),
   count = histogram_counts$counts,
   percent = 100 * histogram_counts$counts / nrow(participant)
 )
+zero_values <- sum(participant$MEDI == 0)
 stopifnot(sum(histogram_data$count) == nrow(participant),
-          abs(sum(histogram_data$percent) - 100) < 1e-10)
+          abs(sum(histogram_data$percent) - 100) < 1e-10,
+          all(is.finite(transformed_exposure)),
+          all(abs(symlog$inverse(transformed_exposure) - participant$MEDI) < 1e-8),
+          histogram_data$lower[1] == 0, histogram_data$upper[1] == 0.25,
+          histogram_data$count[1] == sum(participant$MEDI < 0.25),
+          histogram_data$count[1] >= zero_values,
+          tail(histogram_data$upper, 1) >= max(participant$MEDI))
 head(histogram_data)
 ```
 
@@ -117,36 +155,85 @@ stopifnot(all(hourly_profiles$observations == 360L),
 head(hourly_profiles)
 ```
 
+The doubleplot places two consecutive days in each row. The first half shows
+the row's date and the second half shows the following date. Each day's
+observations after the first day therefore appear twice: once in their own
+row and once in the preceding row. The first day appears only in its own row,
+because there is no preceding row in the recording. All original observations
+remain present at least once, and their values and timestamps are unchanged.
+The final row's second half is unrecorded and is shown as a labelled grey area,
+not zero exposure. Curves cross the central midnight continuously where both
+days were recorded. No values are aggregated for this panel.
+
+```{r}
+#| label: exploratory-doubleplot-data
+recording_dates <- sort(unique(participant$date))
+doubleplot_data <- bind_rows(
+  participant |>
+    mutate(row_date = date, plot_hour = clock_hour, display_half = "First day"),
+  participant |>
+    filter(date > min(recording_dates)) |>
+    mutate(row_date = date - 1L, plot_hour = clock_hour + 24, display_half = "Next day")
+) |>
+  arrange(row_date, plot_hour) |>
+  mutate(row_label = factor(format(row_date, "%d %b"),
+                            levels = format(recording_dates, "%d %b")))
+doubleplot_coverage <- doubleplot_data |>
+  count(row_date, display_half, name = "observations") |>
+  tidyr::complete(row_date = recording_dates,
+                  display_half = c("First day", "Next day"),
+                  fill = list(observations = 0L))
+display_counts <- doubleplot_data |>
+  count(observation_id, name = "appearances") |>
+  arrange(observation_id)
+stopifnot(identical(display_counts$observation_id, participant$observation_id),
+          all(display_counts$appearances == ifelse(participant$date == min(recording_dates), 1L, 2L)),
+          all(doubleplot_data$plot_hour >= 0 & doubleplot_data$plot_hour < 48),
+          all(doubleplot_coverage$observations %in% c(0L, 8640L)))
+for (column in names(original_participant)) {
+  stopifnot(identical(doubleplot_data[[column]],
+                      original_participant[[column]][doubleplot_data$observation_id]))
+}
+doubleplot_missing <- data.frame(
+  row_label = factor(format(max(recording_dates), "%d %b"),
+                     levels = levels(doubleplot_data$row_label)),
+  xmin = 24, xmax = 48
+)
+doubleplot_coverage
+```
+
 ## Figure
 
-Panels A and D use LightLogR's symlog transformation with its default
-base 10, threshold 1 and scale 1. The heatmap uses the same transformation
-for colour. All corresponding labels remain in melanopic EDI lux and zero
-is retained. Panel C is linear on both axes. The style matches the guide's
+Panels A, D and E use LightLogR's symlog transformation on their vertical
+axes, with base 10, threshold 1 and scale 1. The heatmap uses the same
+transformation for colour. Panel C uses it on the horizontal axis, while
+its percentage axis is linear. All exposure labels remain in melanopic EDI
+lux and zero is retained. Every row of the doubleplot uses the same exposure
+range. The style matches the guide's
 Arial font, white background, dark text, and blue/teal/amber palette.
 
 ```{r}
 #| label: fig-exploratory-producer
 #| fig-width: 7.1
-#| fig-height: 5.8
-#| fig-cap: "Four complementary exploratory views of the unchanged LightLogR participant example."
+#| fig-height: 7.1
+#| fig-cap: "Five complementary exploratory views of the unchanged LightLogR participant example."
+#| fig-alt: "A timeline, heatmap, symlog histogram, daily profiles and a 48-hour doubleplot show the same six-day light-exposure recording."
 ink <- "#183446"
 blue <- "#0073C2"
 teal <- "#087F8C"
 amber <- "#B97812"
-figure_theme <- theme_minimal(base_size = 10.5, base_family = "Arial") +
+figure_theme <- theme_minimal(base_size = 9.3, base_family = "Arial") +
   theme(text = element_text(colour = ink),
         axis.text = element_text(colour = ink),
         panel.grid.minor = element_blank(),
         panel.grid.major = element_line(colour = "#E2E8ED", linewidth = 0.25),
-        plot.title = element_text(face = "bold", size = 11.5),
-        plot.subtitle = element_text(size = 9, margin = margin(b = 6)),
-        plot.margin = margin(8, 8, 8, 8),
-        legend.title = element_text(size = 9),
-        legend.text = element_text(size = 8.5))
+        plot.title = element_text(face = "bold", size = 10.2),
+        plot.subtitle = element_text(size = 8.3, margin = margin(b = 5)),
+        plot.margin = margin(6, 6, 6, 6),
+        legend.title = element_text(size = 8.3),
+        legend.text = element_text(size = 7.8))
 exposure_breaks <- c(0, 1, 100, 10000, 100000)
 exposure_labels <- scales::label_number(big.mark = " ")
-symlog <- LightLogR::symlog_trans()
 
 timeline <- ggplot(participant, aes(Datetime, MEDI)) +
   geom_line(colour = blue, linewidth = 0.22) +
@@ -172,13 +259,15 @@ heatmap <- ggplot(quarter_hours, aes(clock_hour, day_label, fill = melanopic_edi
        x = "Local clock hour", y = NULL, fill = "Melanopic EDI (lx)") +
   figure_theme + theme(panel.grid = element_blank(), legend.position = "bottom")
 
-distribution <- ggplot(histogram_data, aes(midpoint, percent)) +
-  geom_col(width = 2500, fill = amber, colour = "white", linewidth = 0.08) +
-  scale_x_continuous(breaks = c(0, 25000, 50000, 75000, 100000),
+distribution <- ggplot(histogram_data) +
+  geom_rect(aes(xmin = lower, xmax = upper, ymin = 0, ymax = percent),
+            fill = amber, colour = "white", linewidth = 0.15) +
+  scale_x_continuous(transform = symlog,
+                     breaks = c(0, 1, 10, 100, 1000, 10000, 100000),
                      labels = scales::label_number(scale_cut = scales::cut_short_scale()),
                      expand = expansion(mult = c(0, 0.02))) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.07))) +
-  labs(title = "C  Exposure distribution", subtitle = "Linear exposure axis; 2,500-lx bins",
+  labs(title = "C  Exposure distribution", subtitle = "Equal symlog-width bins; zeros included",
        x = "Melanopic EDI (lx)", y = "Observations (%)") + figure_theme
 
 profiles <- ggplot(hourly_profiles, aes(clock_hour, melanopic_edi)) +
@@ -191,8 +280,34 @@ profiles <- ggplot(hourly_profiles, aes(clock_hour, melanopic_edi)) +
   labs(title = "D  Daily profiles", subtitle = "Hourly means and across-day median",
        x = "Local clock hour", y = "Melanopic EDI (lx)") + figure_theme
 
-exploratory_figure <- (timeline | heatmap) / (distribution | profiles) +
-  plot_layout(heights = c(1.12, 1))
+doubleplot <- ggplot(doubleplot_data, aes(plot_hour, MEDI)) +
+  geom_rect(data = doubleplot_missing,
+            aes(xmin = xmin, xmax = xmax, ymin = 0, ymax = max(participant$MEDI)),
+            inherit.aes = FALSE, fill = "#ECEFF2", colour = NA) +
+  geom_vline(xintercept = 24, colour = "#91A5B2", linetype = "dashed", linewidth = 0.3) +
+  geom_line(colour = blue, linewidth = 0.18) +
+  geom_text(data = doubleplot_missing,
+            aes(x = 36, y = symlog$inverse(symlog$transform(max(participant$MEDI)) / 2),
+                label = "Not recorded"),
+            inherit.aes = FALSE, family = "Arial", size = 2.4, colour = ink) +
+  facet_grid(row_label ~ ., switch = "y") +
+  scale_x_continuous(breaks = c(0, 12, 24, 36, 48),
+                     labels = c("00:00", "12:00", "00:00", "12:00", "00:00"),
+                     limits = c(0, 48), expand = c(0, 0)) +
+  scale_y_continuous(transform = symlog, limits = c(0, max(participant$MEDI)),
+                     breaks = c(0, 100000), labels = c("", "100k"),
+                     expand = expansion(mult = c(0.02, 0.02))) +
+  labs(title = "E  Doubleplot across midnight", subtitle = "48 h per row; shared symlog scale; zero at each row baseline",
+       x = "Local time (first day | next day)", y = "Melanopic EDI (lx)") +
+  figure_theme +
+  theme(panel.spacing.y = grid::unit(0.05, "lines"),
+        strip.placement = "outside", strip.background = element_blank(),
+        strip.text.y.left = element_text(angle = 0, size = 9.5),
+        axis.text.y = element_text(size = 9),
+        panel.grid.minor = element_blank())
+
+exploratory_figure <- (timeline | heatmap) / (distribution | profiles) / doubleplot +
+  plot_layout(heights = c(1.1, 1, 1.25))
 exploratory_figure
 ```
 
@@ -202,22 +317,29 @@ exploratory_figure
 #| label: exploratory-export
 #| code-fold: true
 dir.create("images/generated", recursive = TRUE, showWarnings = FALSE)
-audit_dir <- "manuscript/review-round-2/analysis"
+audit_dir <- "manuscript/review-round-3/analysis"
 dir.create(audit_dir, recursive = TRUE, showWarnings = FALSE)
 figure_path <- "images/generated/exploratory-visualisations"
-ggsave(paste0(figure_path, ".png"), exploratory_figure, width = 7.1, height = 5.8,
+ggsave(paste0(figure_path, ".png"), exploratory_figure, width = 7.1, height = 7.1,
        dpi = 600, device = ragg::agg_png, bg = "white")
-ggsave(paste0(figure_path, ".pdf"), exploratory_figure, width = 7.1, height = 5.8,
+ggsave(paste0(figure_path, ".pdf"), exploratory_figure, width = 7.1, height = 7.1,
        device = cairo_pdf, family = "Arial", bg = "white")
-ggsave(paste0(figure_path, ".svg"), exploratory_figure, width = 7.1, height = 5.8,
+ggsave(paste0(figure_path, ".svg"), exploratory_figure, width = 7.1, height = 7.1,
        device = svglite::svglite, bg = "white")
 write.csv(quarter_hours, file.path(audit_dir, "heatmap-15-minute-means.csv"), row.names = FALSE)
-write.csv(histogram_data, file.path(audit_dir, "histogram-2500-lx-bins.csv"), row.names = FALSE)
+write.csv(histogram_data, file.path(audit_dir, "histogram-symlog-bins.csv"), row.names = FALSE)
 write.csv(hourly_profiles, file.path(audit_dir, "daily-hourly-means.csv"), row.names = FALSE)
 write.csv(profile_median, file.path(audit_dir, "hourly-median-across-days.csv"), row.names = FALSE)
+write.csv(doubleplot_coverage, file.path(audit_dir, "doubleplot-coverage.csv"), row.names = FALSE)
+write.csv(display_counts, file.path(audit_dir, "doubleplot-observation-appearances.csv"), row.names = FALSE)
+saveRDS(doubleplot_data, file.path(audit_dir, "doubleplot-records.rds"))
+ggsave(file.path(audit_dir, "exploratory-preview.png"), exploratory_figure,
+       width = 7.1, height = 7.1, dpi = 180, device = ragg::agg_png, bg = "white")
 writeLines(capture.output({
   cat("Input: LightLogR::sample.data.environment, Participant series\n")
-  cat("Reproduction command: RENV_CONFIG_AUTOLOADER_ENABLED=false quarto render _figures-exploratory.qmd --to gfm\n")
+  cat("Portable notebook command: RENV_CONFIG_AUTOLOADER_ENABLED=false quarto render _figures-exploratory.qmd --to gfm\n")
+  cat("Portable export-only knitr command is documented in the tracked _figures-exploratory.qmd.\n")
+  cat("Exact isolated render command is in notebook-render-command.txt in this audit directory.\n")
   cat("Time zone:", tz(participant$Datetime), "\n")
   print(input_summary)
   cat("Verified epoch:", unique(epoch_seconds), "seconds\n")
@@ -226,9 +348,18 @@ writeLines(capture.output({
       unique(quarter_hours$observations), "\n")
   cat("Histogram observations:", sum(histogram_data$count), "; percent sum:",
       sum(histogram_data$percent), "\n")
+  cat("Histogram bin width:", histogram_bin_width, "symlog units; base=10, threshold=1 lx, scale=1\n")
+  cat("Zero values retained:", zero_values, "; first bin count:", histogram_data$count[1], "\n")
+  cat("First bin boundaries:", histogram_data$lower[1], histogram_data$upper[1], "lx\n")
+  cat("Histogram upper boundary:", tail(histogram_data$upper, 1), "lx\n")
   cat("Daily profile bins:", nrow(hourly_profiles), "; observations per bin:",
       unique(hourly_profiles$observations), "\n")
   cat("Days in each hourly median:", unique(profile_median$days), "\n")
+  cat("Doubleplot original observations represented:", n_distinct(doubleplot_data$observation_id), "\n")
+  cat("Doubleplot displayed observations including intentional repeats:", nrow(doubleplot_data), "\n")
+  print(doubleplot_coverage)
+  cat("First-day observations appear once; all later observations appear twice.\n")
+  cat("Final row's unrecorded second day is labelled, not imputed as zero.\n")
   cat("No participant observations excluded; no imputation or synthetic gaps.\n")
   print(sessionInfo())
 }), file.path(audit_dir, "exploratory-figure-verification.txt"))

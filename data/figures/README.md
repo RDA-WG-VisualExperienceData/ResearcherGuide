@@ -96,19 +96,50 @@ Word render; its scientific computations and display transformation use R.
 
 `_figures-exploratory.qmd` uses all 51,840 observations in the six-day
 `Participant` series from `LightLogR::sample.data.environment` (0.10.3).
-It adds no exclusions or imputation. The four panels show the continuous
-time series, fifteen-minute arithmetic means as a heatmap, a histogram of
-original values in 2,500-lx bins, and daily hourly means with their median
-across days. The histogram denominator includes all observations and zeros.
-All intervals use Europe/Berlin time. Symlog scales preserve zeros in the
-time series, heatmap and profiles; both histogram axes are linear.
+It adds no exclusions or imputation. The five panels show the continuous
+time series, fifteen-minute arithmetic means as a heatmap, a symlog histogram,
+daily hourly means with their median across days, and a doubleplot. All
+intervals use Europe/Berlin time. LightLogR's symlog transformation has base
+10, threshold 1 lx and scale 1; zero is retained in every panel.
 
-The producer checks sampling intervals, bin counts and observation totals
-in R and exports PNG, PDF and SVG. Detailed audit outputs are written to
-the gitignored `manuscript/review-round-2/analysis/` directory. Verified on
-16 November 2026 with R 4.6.1, LightLogR 0.10.3, ggplot2 4.0.3, dplyr 1.2.1,
-lubridate 1.9.4 and patchwork 1.3.2. The PNG and vector PDF were visually
-checked for clipping and legibility; Arial fonts are embedded in the PDF.
+The histogram uses equal widths of 0.25 in symlog units. The inverse
+transformation supplies the true lux boundaries for `geom_rect`, preserving
+equal visual widths on the symlog axis. Heights are percentages
+per bin using all 51,840 observations, not densities per lux. The first
+interval, [0, 0.25) lx, includes all 18,467 zeros and the positive readings
+below 0.25 lx. Bins are left-closed and right-open, except that the final bin
+includes its upper endpoint. The full observed range is covered.
+
+The doubleplot shows two adjacent days in each row with a shared symlog
+vertical scale and zero baseline. Each row contains all ten-second values
+from its date followed by the next date. The first day's observations appear
+once; later observations deliberately appear twice on adjacent rows. All
+51,840 original observations are represented in 95,040 plotted records,
+without changing their values or timestamps. The unrecorded second half of
+the final row is labelled and shaded, not filled with zero. No averaging is
+used in the doubleplot.
+
+Regenerate the notebook and all exports from the repository root with:
+
+```sh
+RENV_CONFIG_AUTOLOADER_ENABLED=false quarto render _figures-exploratory.qmd --to gfm
+```
+
+The tracked notebook also documents an export-only `knitr::purl()` and
+`source()` command that avoids website rendering. Round 3's recorded render
+used an identical source copy in an isolated local Quarto project so website
+resources were not copied into the audit notebook.
+
+The producer verifies unchanged inputs, sampling intervals, histogram bin
+coverage and denominators, zero retention, and doubleplot duplication in R.
+It exports 7.1-by-7.1-inch PNG (600 dpi), PDF and SVG files. Round 3 analytical
+outputs, the rendered notebook, exact command and session record are in the
+gitignored `manuscript/review-round-3/analysis/` directory; the round 2 audit
+is preserved. R 4.6.1, LightLogR 0.10.3, ggplot2 4.0.3, dplyr 1.2.1,
+lubridate 1.9.4 and patchwork 1.3.2 were used. Arial fonts are embedded in the PDF.
+The final PNG and a page preview scaled to the manuscript's 6.2-inch width
+were inspected for clipping and legibility. Doubleplot date and reference
+labels use 9.5 pt and 9 pt in the 7.1-inch source, with no overlapping labels.
 
 ## Published metrics panel
 

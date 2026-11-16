@@ -74,6 +74,10 @@ if not any(s.get(q('styleId')) == 'Caption' for s in styles.findall(q('style')))
 # Use an installed, portable monospace face so printed R output preserves
 # column alignment in Word and in the independent PDF preview.
 for style in styles.findall(q('style')):
+    if style.get(q('styleId')) == 'AuthorQuery':
+        # Preserve author-requested highlighting from the source's explicit
+        # custom-style span, including when the document is regenerated.
+        child(child(style, 'rPr'), 'highlight', val='yellow')
     if style.get(q('styleId')) in {'SourceCode', 'VerbatimChar'}:
         code_props = child(style, 'rPr')
         fonts = child(code_props, 'rFonts', ascii='Courier New', hAnsi='Courier New', cs='Courier New')
@@ -82,6 +86,13 @@ for style in styles.findall(q('style')):
         child(code_props, 'sz', val=20)
         child(code_props, 'szCs', val=20)
 parts['word/styles.xml'] = encode(styles)
+# Materialise the explicit author-query highlight on runs as well: some DOCX
+# readers do not display highlighting inherited from a character style.
+for run in root.iter(q('r')):
+    run_props = run.find(q('rPr'))
+    run_style = run_props.find(q('rStyle')) if run_props is not None else None
+    if run_style is not None and run_style.get(q('val')) == 'AuthorQuery':
+        child(run_props, 'highlight', val='yellow')
 alt = {}
 widths = {}
 sources = [args.source] + list((args.source.parent / '_includes').glob('*.qmd'))

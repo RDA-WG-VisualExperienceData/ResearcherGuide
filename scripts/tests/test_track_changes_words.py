@@ -273,6 +273,31 @@ class WordRevisionTest(unittest.TestCase):
         self.assertEqual(revision_text(root, "ins"), "Dim")
         self.assertEqual(unmarked_text(root), "MeasureDescriptionMorning light recordedEveningStable low light")
 
+    def test_replaced_figure_precedes_replacement_without_linking_both_pages(self):
+        before, after = self.folder / "before.png", self.folder / "after.png"
+        before.write_bytes(tiny_png((255, 0, 0)))
+        after.write_bytes(tiny_png((0, 0, 255)))
+        documents = [self.document(name, f"Shared introduction.\n\n![]({path}){{width=1in}}\n\nShared caption.\n")
+                     for name, path in (("old", before), ("new", after))]
+        for document in documents:
+            parts = package(document)
+            root = E.fromstring(parts[MAIN])
+            paragraph = root.xpath(".//w:p[w:r/w:drawing]", namespaces=NS)[0]
+            prop = paragraph.find(f"{{{W}}}pPr")
+            if prop is None:
+                prop = E.Element(f"{{{W}}}pPr"); paragraph.insert(0, prop)
+            E.SubElement(prop, f"{{{W}}}keepNext")
+            parts[MAIN] = E.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+            replace_package(document, parts)
+        root, _, _ = self.compare(*documents)
+        figures = root.xpath(".//w:body/w:p[.//w:drawing]", namespaces=NS)
+        self.assertEqual(len(figures), 2)
+        self.assertTrue(figures[0].xpath(".//w:del//w:drawing", namespaces=NS))
+        self.assertTrue(figures[1].xpath(".//w:ins//w:drawing", namespaces=NS))
+        self.assertEqual(figures[0].find("w:pPr/w:keepNext", NS).get(f"{{{W}}}val"), "false")
+        self.assertIsNotNone(figures[1].find("w:pPr/w:keepNext", NS))
+        self.assertIn("Shared caption.", unmarked_text(root))
+
     def test_inserted_paragraph_does_not_shift_neighbouring_word_edits(self):
         old_source = "Alpha stable context old value.\n\nBeta stable context old result.\n"
         new_source = ("Alpha stable context revised value.\n\n"
