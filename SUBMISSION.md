@@ -1,9 +1,11 @@
-# Reproduce the approved manuscript
+# Reproduce the current manuscript
 
-The approved current Word file is `manuscript/research-guide.docx`. The folder
-also contains its PDF reading copy, the field-study checklist, current numbered
-figure exports, and a source archive. Earlier drafts and review intermediates
-were removed after approval of round 3 on 16 November 2026.
+The current Word file is `manuscript/research-guide.docx`. It incorporates the
+coauthor comments and changes returned on 7 December 2026 and is ready for
+author review. The folder also contains its PDF reading copy, the field-study
+checklist, current numbered figure exports, and a source archive. Earlier drafts
+and review intermediates were removed after approval of round 3 on
+16 November 2026.
 
 ## Environment
 
@@ -64,7 +66,7 @@ DOCX_PYTHON=python3 bash scripts/render-submission.sh /path/to/baseline.docx
 The optional comparison uses word-level changes attributed to JZ/Codex and
 validates accepted/rejected content. It ignores formatting-only differences.
 Without a supplied baseline, the script creates no redline or projections.
-Inspect layout after rebuilding. The PDF reading copy in the approved package
+Inspect layout after rebuilding. The PDF reading copy in the current package
 was exported from its Word file with LibreOffice; it is not a separate source.
 
 ## Source organization
@@ -96,6 +98,7 @@ directory is unrelated to the current submission and remains untouched.
 
 The saved journal assessment and unsent editor enquiry are in
 `manuscript/submission-notes/`. They retain the questions about article type,
-word limit and APC. The manuscript retains its author-confirmation note and
-archival DOI action. Approval of this review round does not itself publish,
-submit, push or merge the project.
+word limit and APC. The coauthor-review record documents implemented comments,
+reference checks and the completed competing-interest statements. The manuscript
+retains the request to confirm CRediT roles and the archival DOI action. Local
+preparation does not itself publish, submit, push or merge the project.

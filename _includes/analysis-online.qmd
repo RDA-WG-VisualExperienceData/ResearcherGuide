@@ -373,7 +373,7 @@ See @sec-implementation for standardized ways to realize these functions during 
 
 Connecting time series data with context-specific data can provide valuable insights or be a necessary step towards metric calculation.
 
-One example is location-specific information, such as photoperiod. Astronomical dawn, dusk and day length can be estimated from coordinates, dates and a chosen solar-angle definition. They provide context for daylight availability, rather than a measurement of daylight reaching the participant. Civil dawn and dusk, when the sun is 6° below the horizon, provide practical boundaries between daylight opportunity and night. The [LightLogR photoperiod tutorial](https://tscnlab.github.io/LightLogR/articles/photoperiod.html) compares classifications based on different solar angles [@Zauner2025JOpenSourceSoftw]. Protect precise location data when sharing these annotations.
+One example is location-specific information, such as photoperiod. Astronomical dawn, dusk and day length can be estimated from coordinates, dates and a chosen solar-angle definition. They provide context for daylight availability, rather than a measurement of daylight reaching the participant. Measurements in southern Norway illustrate seasonal changes in daylight intensity and spectral composition [@Baraas2026IOVS]. Civil dawn and dusk, when the sun is 6° below the horizon, provide practical boundaries between daylight opportunity and night. The [LightLogR photoperiod tutorial](https://tscnlab.github.io/LightLogR/articles/photoperiod.html) compares classifications based on different solar angles [@Zauner2025JOpenSourceSoftw]. Protect precise location data when sharing these annotations.
 
 ```{r}
 #| eval: !expr knitr::is_html_output()
