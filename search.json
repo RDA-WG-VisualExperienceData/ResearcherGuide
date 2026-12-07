@@ -123,7 +123,7 @@
     "href": "index.html#data-accessibility-and-reproducibility",
     "title": "Technical guide for wearable optical radiation dosimetry and visual experience assessment",
     "section": "Data accessibility and reproducibility",
-    "text": "Data accessibility and reproducibility\nThe guide and its source are available in the ResearcherGuide repository. Versioned source releases are archived in Zenodo (Spitschan and Zauner, 2026c). Reproducible R notebooks and documented inputs for this revision accompany the project. The exposure example uses the public Guidolin dataset (Guidolin, Zauner and Spitschan, 2026), and the spectral functions are distributed with LightLogR. Image-specific sources and licences appear in the captions and figure-provenance documentation. Supplementary file 1 is the field-study checklist."
+    "text": "Data accessibility and reproducibility\nThe guide and its source are available in the ResearcherGuide repository. Versioned source releases are archived in Zenodo (Spitschan and Zauner, 2026c). Reproducible R notebooks and documented inputs for this revision accompany the project. The exposure example uses the public Guidolin dataset (Guidolin, Zauner and Spitschan, 2026), and the spectral functions are distributed with LightLogR. Image-specific sources and licences appear in the captions and figure-provenance documentation. Supplementary file 1 is the field-study checklist.\nThe source for this revision is archived as release v1.1.0 at 10.5281/zenodo.24934130."
   },
   {
     "objectID": "index.html#supplementary-files",
