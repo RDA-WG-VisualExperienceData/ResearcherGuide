@@ -1,11 +1,11 @@
 # Metadata for the current guide and its source.
-# Set version and date-released when the author-approved release is made.
 # The concept DOI identifies all releases; no new version DOI is claimed here.
 # Third-party figures retain their separately stated licences.
 cff-version: 1.2.0
+version: 1.1.0
+date-released: 2026-12-07
 message: If you use this research guide or its reproducible source, please cite it
-  using these metadata. The author list describes the current manuscript; the next
-  archived release is pending.
+  using these metadata.
 title: Technical guide for wearable optical radiation dosimetry and visual experience
   assessment
 authors:
@@ -17,7 +17,8 @@ authors:
 - family-names: Baraas
   given-names: Rigmor C.
   orcid: https://orcid.org/0000-0003-3259-7617
-  affiliation: University of South-Eastern Norway (Norway)
+  affiliation: University of South-Eastern Norway, National Centre for Optics, Vision
+    and Eye Care (Norway)
 - family-names: Harb
   given-names: Elise N.
   orcid: https://orcid.org/0000-0002-6489-5689

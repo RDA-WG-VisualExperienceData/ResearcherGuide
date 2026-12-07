@@ -1,1 +1,7 @@
 output/pdf/*.pdf binary
+
+# Exclude legacy outputs and caches from source release archives.
+/_manuscript export-ignore
+/_site export-ignore
+/_freeze export-ignore
+/index_files export-ignore

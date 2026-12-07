@@ -1,21 +1,4 @@
-### Data cleaning and preprocessing
-
-Depending on the device, participant compliance, and other factors, it is commonly necessary to invalidate some of the measurements recorded by a device. Reasons include aspects such as:
-
-- out of range measurements (beyond sensor saturation and at the noise level)
-
-- non-wear
-
-- device occlusion
-
-- recordings outside relevant time frames
-
-Invalid observations need not be randomly distributed. Non-wear during particular activities or times of day can systematically remove exposure contexts and bias summaries.
-
-The following sanity checks are recommended:
-
--   Visualisation of raw time series for the available sensors
--   Visualisation of histograms to identify distributions of data and outliers
+The following worked examples expand the preprocessing and visualisation workflow. Deliberate changes to the public sample illustrate missing-data handling; they are teaching examples, not rules for invalidating low light measurements.
 
 #### Non-wear
 
@@ -125,7 +108,9 @@ Note that this step creates not only irregular data, but also implicit gaps, bec
 
 #### Aggregation
 
-It can be sensible to change the analysis interval from the recording interval. Common use cases include:
+The analysis interval should match the research question. A mean, median or maximum preserves different information, and coarse intervals can obscure short exposures or shift threshold-based durations. Reproducible reporting specifies interval boundaries and how partial intervals and missing values contribute. Smoothing for visualisation is a separate decision from choosing the input to the primary analysis.
+
+Common use cases include:
 
 - Removing irregular data
 
@@ -222,7 +207,7 @@ sample.data.environment |> aggregate_Date(unit = "6 hour") |> gg_doubleplot() +
 
 ### Exploratory visualisation
 
-Different views of a time series help identify daily patterns, variation between days and unusual observations. @fig-exploratory-visualisations-online compares five views of the same unchanged participant recording. Its histogram uses a symlog exposure axis to show low values and the long right tail, while its doubleplot shows adjacent days across midnight. The executable tabs below provide further examples.
+Heatmaps summarise many days; daily curves show timing; continuous timelines and doubleplots reveal patterns crossing midnight. Histograms make the concentration of observations at low light levels and the long right tail visible, while daily profiles show variation between days (@fig-exploratory-visualisations-online). Individual records complement group summaries by revealing gaps or anomalies that smoothing can hide. The executable tabs below provide further examples.
 
 ![Exploratory views of the same six-day LightLogR participant recording. A: original ten-second observations. B: fifteen-minute arithmetic means. C: percentages of all 51,840 observations in bins of width 0.25 on the symlog scale; the first interval, \[0, 0.25) lx, includes zeros. D: hourly means for each day (thin lines) and their median across six days (bold line). E: each row shows its date followed by the next day, deliberately repeating observations on adjacent rows; the final unrecorded half is shaded. A, D and E use symlog vertical scales, B uses a symlog colour scale, and C uses a symlog horizontal scale (base 10, threshold 1 lx, scale 1). Each doubleplot row starts at zero. Europe/Berlin time is used throughout. No original observations are excluded or imputed.](images/generated/exploratory-visualisations.png){#fig-exploratory-visualisations-online width=100% fig-alt="Five views show continuous light exposure, a day/time heatmap, its symlog distribution, daily profiles and a 48-hour doubleplot with the unrecorded final half shaded."}
 
@@ -359,7 +344,7 @@ Condensed dataset to value-bins per time of day across multiple days (5-minute b
 
 ### Merging data streams {#sec-merging_data_streams}
 
-Various time-stamped data streams have to be merged on a regular basis. This includes the addition of, e.g., a non-wear diary, sleep and wake times, or concurrent measurements, e.g. from environmental measurements.
+Reliable joining of time-stamped diaries and other streams depends on aligned participant identifiers and clocks. For sleep or non-wear episodes, documented endpoint conventions, checks for overlaps and unmatched records, and annotation provenance make the joins traceable. Sleep, non-wear and measured darkness are not interchangeable states.
 
 In most circumstances, the data to be added to the time series will be of a much lower sampling frequency (e.g., sleep-wake will only contain two values per day), which makes the addition easy through techniques like the [non-equi join](https://dplyr.tidyverse.org/reference/join_by.html), e.g., adding a state of `sleep` to observations within recorded sleep episodes. Define interval boundaries explicitly and check unmatched or overlapping episodes.
 
@@ -373,7 +358,7 @@ See @sec-implementation for standardized ways to realize these functions during 
 
 Connecting time series data with context-specific data can provide valuable insights or be a necessary step towards metric calculation.
 
-One example is location-specific information, such as photoperiod. Astronomical dawn, dusk and day length can be estimated from coordinates, dates and a chosen solar-angle definition. They provide context for daylight availability, rather than a measurement of daylight reaching the participant. Measurements in southern Norway illustrate seasonal changes in daylight intensity and spectral composition [@Baraas2026IOVS]. Civil dawn and dusk, when the sun is 6° below the horizon, provide practical boundaries between daylight opportunity and night. The [LightLogR photoperiod tutorial](https://tscnlab.github.io/LightLogR/articles/photoperiod.html) compares classifications based on different solar angles [@Zauner2025JOpenSourceSoftw]. Protect precise location data when sharing these annotations.
+Astronomical dawn, dusk and day length can contextualise exposure using dates, location and a stated solar-angle definition. They describe daylight availability rather than the light reaching the participant. Measurements in southern Norway illustrate seasonal changes in daylight intensity and spectral composition [@Baraas2026IOVS]. Civil dawn and dusk, when the sun is 6° below the horizon, provide practical boundaries between daylight opportunity and night. The [LightLogR photoperiod tutorial](https://tscnlab.github.io/LightLogR/articles/photoperiod.html) compares classifications based on different solar angles [@Zauner2025JOpenSourceSoftw]. Time-zone information supports interpretation, while sharing precise location data requires appropriate privacy protection.
 
 ```{r}
 #| eval: !expr knitr::is_html_output()

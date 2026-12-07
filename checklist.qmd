@@ -8,18 +8,22 @@ body-classes: checklist-page
 
 The **Wearable light measurement in field studies** checklist condenses the Researcher Guide into practical checks for study planning, device validation, field collection, interoperable data, analysis and reporting.
 
-::: {.checklist-actions}
-[Download the checklist (PDF)](output/pdf/light-dosimetry-field-trial-checklist.pdf){.btn .btn-primary download="light-dosimetry-field-trial-checklist.pdf"}
+This is the reviewed submission adaptation dated 12 November 2026, based on checklist v1.2. It updates resource links and aligns the checklist with the guide.
 
-[Open the PDF in a new tab](output/pdf/light-dosimetry-field-trial-checklist.pdf){.btn .btn-outline-primary target="_blank" rel="noopener"}
+::: {.checklist-actions}
+[Download the checklist (PDF)](output/pdf/supplementary-file-1-field-study-checklist.pdf){.btn .btn-primary download="supplementary-file-1-field-study-checklist.pdf"}
+
+[Open the PDF in a new tab](output/pdf/supplementary-file-1-field-study-checklist.pdf){.btn .btn-outline-primary target="_blank" rel="noopener"}
+
+[Download the editable checklist (Word)](output/docx/supplementary-file-1-field-study-checklist.docx){.btn .btn-outline-primary}
 :::
 
 ::: {.callout-note appearance="simple" icon="false" title="License and attribution"}
 The checklist's original text and layout are licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). They may be shared and adapted for any purpose, including commercially, provided appropriate credit is given, the license is linked and changes are indicated. Third-party logos are excluded from this license and remain subject to their respective rights.
 
-**Suggested attribution:** RDA Optical Radiation Exposure and Visual Experience Data Working Group (2026), *Wearable light measurement in field studies*, version 1.2, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+**Suggested attribution:** RDA Optical Radiation Exposure and Visual Experience Data Working Group (2026), *Wearable light measurement in field studies*, submission adaptation (12 November 2026), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 :::
 
-<iframe class="checklist-pdf" src="output/pdf/light-dosimetry-field-trial-checklist.pdf#view=FitH" title="Wearable light measurement in field studies checklist"></iframe>
+<iframe class="checklist-pdf" src="output/pdf/supplementary-file-1-field-study-checklist.pdf#view=FitH" title="Wearable light measurement in field studies checklist"></iframe>
 
-If the preview is unavailable in your browser, [open or download the PDF directly](output/pdf/light-dosimetry-field-trial-checklist.pdf).
+If the preview is unavailable in your browser, [open or download the PDF directly](output/pdf/supplementary-file-1-field-study-checklist.pdf).

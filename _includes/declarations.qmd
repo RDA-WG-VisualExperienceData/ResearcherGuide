@@ -28,11 +28,25 @@ OpenAI Codex assisted with literature and reference checks, editing the original
 
 The guide and its source are available in the [ResearcherGuide repository](https://github.com/RDA-WG-VisualExperienceData/ResearcherGuide). Versioned source releases are archived in Zenodo [@SpitschanZauner2026GuideArchive]. Reproducible R notebooks and documented inputs for this revision accompany the project. The exposure example uses the public Guidolin dataset [@Guidolin2026Dataset], and the spectral functions are distributed with LightLogR. Image-specific sources and licences appear in the captions and figure-provenance documentation. Supplementary file 1 is the field-study checklist.
 
+::: {.content-visible when-format="docx"}
+
 **Before submission:** archive the author-approved revision and add its version-specific DOI here. The Zenodo concept DOI links the project’s releases; the version-specific DOI must identify the approved revision.
+
+:::
 
 ## Supplementary files
 
+::: {.content-visible when-format="docx"}
+
 Supplementary file 1. *Wearable light measurement in field studies*. Planning, measurement, documentation, analysis and reporting checklist, provided as PDF and editable Word files (`supplementary-file-1-field-study-checklist.pdf` and `.docx`).
+
+:::
+
+::: {.content-visible when-format="html"}
+
+The *Wearable light measurement in field studies* checklist covers planning, measurement, documentation, analysis and reporting. The [checklist page](checklist.qmd) provides the current reviewed adaptation as [PDF](output/pdf/supplementary-file-1-field-study-checklist.pdf) and [editable Word](output/docx/supplementary-file-1-field-study-checklist.docx).
+
+:::
 
 ## Ethics and consent
 

@@ -72,7 +72,9 @@ was exported from its Word file with LibreOffice; it is not a separate source.
 ## Source organization
 
 - `index.qmd`, `_includes/` and `references.bib`: shared manuscript text,
-  format-specific analysis sections, declarations and citations.
+  format-specific analysis sections, declarations and citations. The measurement
+  narrative and `_includes/analysis-overview.qmd` are shared by Word and HTML;
+  the overview contains the preprocessing table and compact LightLogR example.
 - `_figures*.qmd`, `data/figures/` and `images/generated/`: R figure producers,
   data and exports.
 - `assets/diagrams/` and `scripts/render-drawio.py`: editable diagrams and exports.
@@ -89,10 +91,19 @@ Extract it into a new directory before reproducing outputs. The source manifest
 records every included file and its SHA-256 checksum. Package installation and
 licensed Arial fonts remain external prerequisites.
 
-The online guide can be rebuilt with `quarto render --to html`. Quarto may
+The online guide can be rebuilt with `quarto render --to html`. It uses the
+reviewed manuscript narrative and all nine manuscript figures. The HTML format
+retains expanded LightLogR tutorials, tabs, downloadable resources and practical
+checklists in collapsible callouts. Its checklist page links the reviewed
+12 November 2026 submission adaptation in PDF and Word; the original v1.2 PDF
+remains available at its previous URL. All 27 R examples were retained unchanged
+when the online guide was aligned with the reviewed text on 7 December 2026.
+
+Quarto may
 copy supporting website resources into output directories; these are generated
 build products rather than authoring sources. The legacy `_manuscript/`
-directory is unrelated to the current submission and remains untouched.
+directory is unrelated to the current submission and remains untouched. Legacy
+outputs and caches are excluded from source release archives by `.gitattributes`.
 
 ## Submission notes
 

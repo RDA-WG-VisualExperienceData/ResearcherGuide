@@ -28,6 +28,40 @@ Operational testing covers battery life, charging, storage and transfer under th
 
 Useful documentation covers sensor capabilities, calibration traceability, validation conditions, operating limits, failure modes, onboard processing, clock generation and drift, firmware, export formats and support arrangements. Calibration of each unit is distinct from specifications for an example device. Recalibration intervals, costs and procedures affect feasibility. Retained documentation, software versions and, where permitted, installation files support later reconstruction. Inspectable tools such as LightLogR support reproducible processing [@Spitschan2022DigitHealth; @Zauner2025JOpenSourceSoftw].
 
+
+:::: {.content-visible when-format="html"}
+
+::: {.callout-note collapse="true" title="Manufacturer documentation checklist"}
+
+The quality of manufacturer documentation can vary significantly, and it is important to consult the manufacturer on its completeness. This includes, at a minimum:
+
+-   **Sensor capabilities and calibration**
+    -   Full description of sensor capabilities, including calibration information\
+    -   Traceability of calibration (e.g., to national standards)\
+    -   Documentation of validation procedures (e.g., lab vs. field performance)\
+    -   Instructions for user-performed recalibration and required tools\
+    -   Expected lifespan and stability of sensor performance over time (e.g., sensor drift)
+-   **Environmental and operational conditions**
+    -   Environmental operating conditions (e.g., temperature, humidity, altitude)\
+    -   Known hardware/software limitations (e.g., maximum sampling rate, data loss risks)\
+    -   Information on error states or error modes that may be encountered during data collection
+-   **Device behaviour and data processing**
+    -   Description of any onboard data processing, compression, or classification algorithms\
+    -   Details on how timestamps are generated and synchronized (e.g., internal clock behavior, drift)\
+    -   Firmware versioning and changelog history, especially for devices under active development
+-   **Data structure and output**
+    -   Full description of all data available from the device\
+    -   Clear explanation of file formats (CSV, JSON, binary, proprietary, etc.)
+-   **Usage and deployment guidance**
+    -   Recommended positioning and usage instructions to ensure data validity
+-   **Regulatory and support information**
+    -   Any relevant compliance certifications (e.g., [CE](https://europa.eu/youreurope/business/product-requirements/labels-markings/ce-marking/index_en.htm), [FCC](https://www.fcc.gov/), [ISO](https://www.iso.org/home.html))\
+    -   Contact information for technical support
+
+:::
+
+::::
+
 ## Validating devices
 
 The [wearable light logger inventory](https://resources.tscnlab.org/lightloggers/), maintained by the Translational Sensory and Circadian Neuroscience (TSCN) Unit, links devices to published laboratory characterisation and comparison studies, helping researchers locate evidence relevant to the intended measurement conditions [@TSCN2026LightLoggerInventory].
@@ -52,7 +86,31 @@ Piloting can assess comfort, instructions and practical restrictions alongside m
 
 A versioned standard operating procedure supports consistent setup, briefing, troubleshooting and retrieval. The study record includes logging interval, configuration flags, firmware and export software versions, clock setting, time zone and daylight-saving handling. The logging interval should be distinguished from the effective measurement or averaging period represented by each recorded value. Devices with the same logging interval can differ in their ability to capture transient exposures. Clock checks before deployment and after retrieval help identify drift, with original timestamps retained alongside corrections.
 
-Participant briefing covers topics such as wearing, removal, storage and charging, and activities excluded by the device's durability or ingress-protection rating. Demonstrations by both the researcher and participant, written instructions, and clear explanations of status indicators and contact arrangements support correct use. Operational reminders about positioning, battery or recording can prevent loss. Exposure feedback or progress towards a light target can alter behaviour and therefore needs justification in observational studies [@French2010BrJHealthPsychol]. Suitable questionnaires document usability and compliance [@Balajadia2023DigitBiomarkers; @Stefani2024ClockSleep]. The field-study checklist (Supplementary file 1) summarises common challenges and mitigation steps.
+Participant briefing covers topics such as wearing, removal, storage and charging, and activities excluded by the device's durability or ingress-protection rating. Demonstrations by both the researcher and participant, written instructions, and clear explanations of status indicators and contact arrangements support correct use. Operational reminders about positioning, battery or recording can prevent loss. Exposure feedback or progress towards a light target can alter behaviour and therefore needs justification in observational studies [@French2010BrJHealthPsychol]. Suitable questionnaires document usability and compliance [@Balajadia2023DigitBiomarkers; @Stefani2024ClockSleep]. The field-study checklist [(Supplementary file 1)]{.content-visible when-format="docx"}[[available online](checklist.qmd)]{.content-visible when-format="html"} summarises common challenges and mitigation steps.
+
+
+:::: {.content-visible when-format="html"}
+
+::: {.callout-note collapse="true" title="Field-study challenges and responses"}
+
+Common challenges and responses are summarised in @tbl-field-challenges.
+
+| Challenge | Potential consequence | Possible mitigation |
+|---|---|---|
+| Wrist-worn sensor covered by sleeves | Underestimation of light exposure | Provide clear wearing instructions. Consider eye-level placement where feasible. |
+| Spectacle-mounted sensor is uncomfortable or visible | Reduced compliance or altered behaviour | Use small, lightweight devices. Assess acceptability during piloting. Brief participants on how to respond to reactions while wearing the device. |
+| Device removed during work, sport or social activities | Systematic missing data | Use participant diaries, reminders or non-wear detection. |
+| Unclear recording or battery status | Data loss | Provide operational feedback and regular device checks. |
+| Real-time exposure feedback visible to participant | Behavioural reactivity | Hide exposure feedback or justify its use in the protocol. |
+| Variable background light during intervention | Misinterpretation of intervention dose | Measure and report background light separately. |
+| Missing or irregular timestamps | Biased duration or timing metrics | Define preprocessing rules for gaps, time zones and daylight-saving changes. |
+| Outliers or implausible values | Distorted exposure metrics | Predefine exclusion criteria and outlier handling. |
+
+: Common field-study challenges and possible mitigation. {#tbl-field-challenges}
+
+:::
+
+::::
 
 ## Storing and documenting data
 
@@ -63,6 +121,70 @@ A README in the project repository explains file locations, naming conventions, 
 Documented, non-proprietary formats, such as CSV for rectangular data and JSON for hierarchical metadata, support reuse. Units, separators, decimal marks, encoding and missing-value codes belong in the documentation. Checks of representative values and timestamps after import are particularly useful following software or firmware changes. The [wearable file validator](https://tscnlab.github.io/wearable_file_validator/) checks CSV structure, data types and timestamps in the browser; these file-level checks complement GLC package validation (see the Metadata and privacy section below). Original exports remain the reference, because spreadsheet software can silently alter conventions. Reproducible transformations operate on copies, with participant-reported problems and each correction's date, responsible person, affected records, original value and rationale documented.
 
 Unambiguous [ISO 8601](https://www.iso.org/iso-8601-date-and-time-format.html) timestamps facilitate data exchange. Storing absolute times in UTC alongside the relevant [IANA time zone](https://www.iana.org/time-zones) preserves the information needed for local interpretation. A zone and a UTC offset are distinct: civil-time rules change with daylight saving and location. Device clock settings provide context for resolving duplicate, missing or ambiguous times before records are merged. A zone name alone cannot disambiguate a repeated clock time after an autumn daylight-saving change; retaining both UTC time and the time zone resolves this ambiguity.
+
+
+:::: {.content-visible when-format="html"}
+
+::: {.callout-note collapse="true" title="Example study directory"}
+
+A local study directory can separate original data, materials, logs, scripts and outputs as illustrated below. Identifying documents and linkage keys require access-controlled storage; public packages contain only cleared files.
+
+```
+ Project/
+    ethics/
+    data/
+        raw/
+            group/
+               demographics/
+               discharge/
+               screening/
+               ...
+            individual/
+               $ParticipantID/
+                     chronotype/
+                     continuous/
+                         health_monitor/
+                         sleepdiary/
+                         wearlog/
+                         wellbeingdiary/
+                         ...
+                     discharge/
+                     clinical/
+                         OCT/
+                         ...
+                     screening/
+    research_logs/
+        anomalies/
+    materials/
+        inperson_screening/
+        online_screening/
+        questionnaires/
+    output/
+        figures/
+        tables/
+        explorative/
+    participant_docs/
+    scripts/
+```
+
+:::
+
+::::
+
+
+:::: {.content-visible when-format="html"}
+
+::: {.callout-note collapse="true" title="Example correction log"}
+
+A correction log records who made a change, when, the affected records, the original and revised values, and the rationale. For example:
+
+| Date | Responsible person | File and record | Original value | Revised value | Rationale |
+|:---|:---|:---|:---|:---|:---|
+| 2025-06-01 | Researcher | individual/discharge/data.csv, row 4, date | 01/06/2025 | 2025-06-01 | Standardised the documented day/month/year format; original export retained. |
+
+:::
+
+::::
 
 ### Auxiliary data
 

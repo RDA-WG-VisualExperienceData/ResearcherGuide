@@ -10,6 +10,8 @@ project:
     - imprint.qmd
   resources:
     - output/pdf/light-dosimetry-field-trial-checklist.pdf
+    - output/pdf/supplementary-file-1-field-study-checklist.pdf
+    - output/docx/supplementary-file-1-field-study-checklist.docx
     - data/figures/README.md
 
 website:
