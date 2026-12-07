@@ -1,5 +1,9 @@
 /* css styles */
 
+.author-query {
+  background-color: #ffff00;
+}
+
 p {
   text-align: justify
 }
