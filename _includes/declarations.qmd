@@ -28,11 +28,7 @@ OpenAI Codex assisted with literature and reference checks, editing the original
 
 The guide and its source are available in the [ResearcherGuide repository](https://github.com/RDA-WG-VisualExperienceData/ResearcherGuide). Versioned source releases are archived in Zenodo [@SpitschanZauner2026GuideArchive]. Reproducible R notebooks and documented inputs for this revision accompany the project. The exposure example uses the public Guidolin dataset [@Guidolin2026Dataset], and the spectral functions are distributed with LightLogR. Image-specific sources and licences appear in the captions and figure-provenance documentation. Supplementary file 1 is the field-study checklist.
 
-::: {.content-visible when-format="docx"}
-
-**Before submission:** archive the author-approved revision and add its version-specific DOI here. The Zenodo concept DOI links the project’s releases; the version-specific DOI must identify the approved revision.
-
-:::
+The source for this revision is archived as release v1.1.0 at [10.5281/zenodo.24934130](https://doi.org/10.5281/zenodo.24934130).
 
 ## Supplementary files
 
